@@ -1,0 +1,72 @@
+// ============================================================================
+// procedural meshes for the museum (load-time only): the solids, the tank and the display cases
+// ============================================================================
+
+// ---------------------------------------------------------------- procedural meshes
+// Platonic solid k (0 tetrahedron, 1 cube, 2 octahedron, 3 dodecahedron, 4 icosahedron) with circumradius 1. Each
+// solid's faces point at the vertices of its dual, so a face is the set of vertices furthest along one of them. Faces are
+// flat fans around their centre with their own vertices; aux is 1 on the rim and 1 - d / 0.5 at distance d from it, the
+// same scale on all five, so the shader draws edge lines of one width everywhere.
+function meshPlato(k) {
+  const t = (1 + sqrt(5)) / 2, cube = [], m = new Mesh();
+  for (let i = 0; i < 8; i++) cube.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]);
+  // icosahedron and dodecahedron from the cyclic permutations of (0, ±p, ±q); their duals have p and q swapped
+  const cyc = (p, q, s = []) => { for (const a of [-1, 1]) for (const b of [-1, 1]) s.push([0, a * p, b * q], [b * q, 0, a * p], [a * p, b * q, 0]); return s; };
+  const oct = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], tet = cube.filter((v) => v[0] * v[1] * v[2] > 0);
+  const nrm = (v) => { const l = hypot(...v); return v.map((c) => c / l); };
+  const [V, N] = [[tet, tet.map((v) => v.map((c) => -c))], [cube, oct], [oct, cube], [cyc(1 / t, t, [...cube]), cyc(t, 1)], [cyc(1, t), cyc(t, 1 / t, [...cube])]][k].map((s) => s.map(nrm));
+  for (const n of N) {
+    const d = V.map((v) => v[0] * n[0] + v[1] * n[1] + v[2] * n[2]), top = max(...d), f = V.filter((v, i) => d[i] > top - 1e-4);
+    const c = [0, 1, 2].map((j) => f.reduce((s, v) => s + v[j], 0) / f.length);
+    const e1 = nrm(f[0].map((x, j) => x - c[j])), e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
+    const ang = (v) => atan2((v[0] - c[0]) * e2[0] + (v[1] - c[1]) * e2[1] + (v[2] - c[2]) * e2[2], (v[0] - c[0]) * e1[0] + (v[1] - c[1]) * e1[1] + (v[2] - c[2]) * e1[2]);
+    f.sort((a, b) => ang(a) - ang(b)); // counter-clockwise seen from outside
+    const ri = hypot(...[0, 1, 2].map((j) => (f[0][j] + f[1][j]) / 2 - c[j])), ci = m.v(c[0], c[1], c[2], 1 - ri / 0.5);
+    const rim = f.map((v) => m.v(v[0], v[1], v[2], 1));
+    for (let i = 0; i < rim.length; i++) m.tri(ci, rim[i], rim[(i + 1) % rim.length]);
+  }
+  return m;
+}
+// The tank's frame: its floor and the plinth, a steel band round the foot of the glass, the rim and ribs up the outside. The rings
+// are lathed from (r, y) profiles, each segment its own band so the edges stay sharp. aux: 0 stone, 1 steel.
+function meshTank() {
+  const m = new Mesh(), N = 256;
+  const lathe = (aux, ...prof) => {
+    for (let k = 0; k < prof.length - 1; k++) {
+      const [r0, y0] = prof[k], [r1, y1] = prof[k + 1], b = m.p.length / 3;
+      for (let s = 0; s <= N; s++) { const a = s / N * TAU; m.v(cos(a) * r0, y0, sin(a) * r0, aux); m.v(cos(a) * r1, y1, sin(a) * r1, aux); }
+      for (let s = 0; s < N; s++) m.quad(b + s * 2, b + s * 2 + 1, b + s * 2 + 3, b + s * 2 + 2);
+    }
+  };
+  lathe(0, [0, OY], [RO - 0.2, OY], [PLR - 0.6, OY], [PLR, OY - 0.6], [PLR, FLR + 0.5], [PLR - 0.4, FLR + 0.5], [PLR - 0.4, FLR]); // floor, plinth
+  lathe(1, [RO, OY + 2.6], [RO + 0.4, OY + 2.4], [RO + 0.4, OY]);
+  lathe(1, [RT - 0.5, RIM - 1.6], [RT - 0.5, RIM + 0.4], [RO + 0.6, RIM + 0.4], [RO + 0.6, RIM - 1.6], [RT - 0.5, RIM - 1.6]);
+  for (let k = 0; k < 36; k++) { const a = k / 36 * TAU, c = cos(a), s = sin(a), r = RO + 0.25; m.sweep([[c * r, OY + 2.4, s * r], [c * r, RIM - 1.6, s * r]], 0.45, 0.5, () => [c, 0, s]); }
+  return m;
+}
+// the display cases, in place: a pale stone pedestal with a steel band at its top and foot, steel posts at the glass's corners (the glass is
+// drawn apart) and a steel lid. aux -0.5 their stone, -1 their steel (the lid's underside is the case's lamp)
+function meshCases() {
+  const m = new Mesh();
+  const box = (x, z, h, y0, y1, aux) => {
+    const lo = [x - h, y0, z - h], hi = [x + h, y1, z + h];
+    for (let A = 0; A < 3; A++) for (const s of [0, 1]) {
+      if (A === 1 && !s && y0 <= FLR) continue; // nothing under what stands on the floor
+      const B = (A + 1) % 3, C = (A + 2) % 3, q = [];
+      for (const [e, f] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = []; p[A] = s ? hi[A] : lo[A]; p[B] = e ? hi[B] : lo[B]; p[C] = f ? hi[C] : lo[C]; q.push(p); }
+      // wound to face out: (b - a) x (c - a) along the face's outward axis
+      const u = q[1].map((v, j) => v - q[0][j]), w = q[2].map((v, j) => v - q[0][j]);
+      if ((u[B] * w[C] - u[C] * w[B]) * (s ? 1 : -1) < 0) q.reverse();
+      const i = q.map((p) => m.v(p[0], p[1], p[2], aux)); m.quad(i[0], i[1], i[2], i[3]);
+    }
+  };
+  for (const [x, z] of CASES) {
+    const top = FLR + CPH, lid = top + CGH;
+    box(x, z, CPW, FLR, top, -0.5);
+    box(x, z, CPW + 0.12, top - 0.35, top - 0.05, -1);
+    box(x, z, CPW + 0.12, FLR, FLR + 0.2, -1);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(x + sx * CGW, z + sz * CGW, 0.07, top, lid, -1);
+    box(x, z, CGW + 0.12, lid, lid + 0.35, -1);
+  }
+  return m;
+}
