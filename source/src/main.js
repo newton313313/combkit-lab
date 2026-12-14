@@ -222,17 +222,17 @@ for (let k = 0; k < 5; k++) {
   for (const c of CASES) if (c[2] === k) { const q = qRand(); showD.push(c[0], FLR + CPH + CGH * 0.5, c[1], [2.5, 1.8, 2.15, 2, 2][k], q[0], q[1], q[2], q[3], k, rnd(), 0.22, rr(0.1, 0.2) * (rnd() < 0.5 ? -1 : 1)); showR[k][1]++; }
 }
 const ibShow = buf(new Float32Array(showD), BU.VERTEX);
-// the walks on show (walks.js), one in each case of the ring, each turning on its own (the flat ones swaying, their
-// fronts XFRONT towards the tank): 17 follows a water line up and down, 10 lights up in order; and their plaques, drawn
-// into a texture with its mips
+// the walks on show (walks.js, then walk017's from x017*.js), one in each case of the two rings, each turning on its own
+// (the flat ones swaying, their fronts XFRONT or the piece's front towards the tank): 17 follows a water line up and
+// down, 10 lights up in order, walk017's light as their md says; and their plaques, drawn into a texture with its mips
 const WK = meshWalks(), walkD = [];
 rseed(17);
 for (let i = 0; i < WK.R.length; i++) {
-  const c = CASES[i], f = XFRONT[i], ph = f === undefined ? rnd() * TAU : atan2(-c[0], -c[1]) - f;
-  walkD.push(c[0], FLR + CPH + CGH * 0.5, c[1], rr(0.07, 0.12) * (rnd() < 0.5 ? -1 : 1), ph, 0.05, i === 17 ? 1 : i === 10 ? 2 : 0, f === undefined ? 0 : 1);
+  const c = CASES[i], x = X017[i - 20], f = x ? x.front : XFRONT[i], ph = f === undefined ? rnd() * TAU : atan2(-c[0], -c[1]) - f;
+  walkD.push(c[0], FLR + CPH + CGH * 0.5, c[1], rr(0.07, 0.12) * (rnd() < 0.5 ? -1 : 1), ph, 0.05, x ? x.md || 0 : i === 17 ? 1 : i === 10 ? 2 : 0, f === undefined ? 0 : 1);
 }
 const vbWalk = buf(new Uint8Array(WK.m.vb), BU.VERTEX), ibWalkI = buf(WK.m.ib, BU.INDEX), ibWalkD = buf(new Float32Array(walkD), BU.VERTEX);
-const tPlq = tex(1536, 2880, 'r8unorm', TU.TEXTURE_BINDING | TU.COPY_DST | TU.RENDER_ATTACHMENT, { mips: 6 });
+const tPlq = tex(768 * PLQC, 288 * PLQR, 'r8unorm', TU.TEXTURE_BINDING | TU.COPY_DST | TU.RENDER_ATTACHMENT, { mips: 6 });
 for (let l = 0, src = plaqueAtlas(); l < 6; l++) {
   if (l) { const c = document.createElement('canvas'); c.width = src.width >> 1; c.height = src.height >> 1; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); src = c; }
   Q.copyExternalImageToTexture({ source: src }, { texture: tPlq, mipLevel: l }, [src.width, src.height]);
@@ -370,9 +370,15 @@ function render() {
   r.setPipeline(pHall); r.draw(36);
   r.setPipeline(pTank); r.drawIndexed(TANK.ib.length, 1, TANK.i0, TANK.v0, 0);
   r.drawIndexed(CASEM.ib.length, 1, CASEM.i0, CASEM.v0, 0);
-  // the walks on show and their plaques
+  // the walks on show (those whose case is out of view skipped: a ball of radius 4.5 round its middle against the view)
+  // and their plaques
   r.setPipeline(pWalk); r.setVertexBuffer(0, vbWalk); r.setVertexBuffer(1, ibWalkD); r.setIndexBuffer(ibWalkI, 'uint32');
-  for (let i = 0; i < WK.R.length; i++) r.drawIndexed(WK.R[i][1], 1, WK.R[i][0], 0, i);
+  const ta = TANH * asp, ka = 4.5 * sqrt(1 + ta * ta), kb = 4.5 * sqrt(1 + TANH * TANH);
+  for (let i = 0; i < WK.R.length; i++) {
+    const c = CASES[i], dx = c[0] - cx, dy = FLR + CPH + CGH * 0.5 - cy, dz = c[1] - cz, d = dx * fx + dy * fy + dz * fz;
+    if (d < -4.5 || abs(dx * rx + dz * rz) > d * ta + ka || abs(dx * ux + dy * uy + dz * uz) > d * TANH + kb) continue;
+    r.drawIndexed(WK.R[i][1], 1, WK.R[i][0], 0, i);
+  }
   r.setPipeline(pPlaque); r.setBindGroup(1, bgPlq); r.draw(6, WK.R.length);
   const below = cy < 0, wet = below && rc < RO, inT = rc < RO;
   if (below) { r.setPipeline(pSurf); r.draw(288); }

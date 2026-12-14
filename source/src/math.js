@@ -25,15 +25,25 @@ const NX = 512, NY = 80, NZ = 512, VS = 0.75, OX = -192, OY = -56, OZ = -192;
 // the tank: a glass drum (inside radius RT, outside RO) from the bottom of the grid (OY) up to RIM, water up to y = 0,
 // on a plinth (radius PLR) in a hall: floor FLR, ceiling CEIL, walls at x = ±HX, z = ±HZ
 const RT = 148, RO = 148.3, RIM = 4, PLR = 151.5, FLR = -62, CEIL = 90, HX = 260, HZ = 320;
-// glass display cases in the hall: 20 in a ring round the tank, each showing a walk (walks.js), and a row of 5 at each
-// end of the hall with the five solids, [x, z, what]: 0-4 a solid, 5 + i walk i. A case: a stone pedestal (half-width
-// CPW, height CPH), a glass box on it (half-width CGW, height CGH) with a steel lid and its lamp. CASEW: the list for the
-// shaders. XHUE: each walk's colour (the shaders' pal())
-const CPW = 3.2, CPH = 5, CGW = 2.8, CGH = 7, CASES = [];
-for (let i = 0; i < 20; i++) { const a = (i + 0.5) / 20 * TAU; CASES.push([cos(a) * 205, sin(a) * 205, 5 + i]); }
-for (const z of [-282, 282]) for (let i = 0; i < 5; i++) CASES.push([(i - 2) * 72, z, (i + (z > 0 ? 2 : 0)) % 5]);
+// glass display cases in the hall: 20 in a ring round the tank, each showing a walk (walks.js), 50 in a wider ring with
+// walk017's walks (x017a.js … x017e.js), and a row of 5 at each end of the hall with the five solids, [x, z, what]: 0-4 a
+// solid, 5 + i walk i. A case: a stone pedestal (half-width CPW, height CPH), a glass box on it (half-width CGW, height
+// CGH) with a steel lid and its lamp. CASEW: the list for the shaders. XHUE: the colour of each of the first 20 walks
+// (the shaders' pal()); walk017's bring their own
+// The rings: N1 cases at radius R1 (half a step round from the x axis), N2 at R2; the rows: at z = ±ROWZ, ROWDX apart
+// (the shaders' caseAt finds a point's case from these, without a search)
+const CPW = 3.2, CPH = 5, CGW = 2.8, CGH = 7, N1 = 20, R1 = 205, N2 = 50, R2 = 240, ROWZ = 282, ROWDX = 72, CASES = [];
+for (let i = 0; i < N1; i++) { const a = (i + 0.5) / N1 * TAU; CASES.push([cos(a) * R1, sin(a) * R1, 5 + i]); }
+for (let i = 0; i < N2; i++) { const a = i / N2 * TAU; CASES.push([cos(a) * R2, sin(a) * R2, 5 + N1 + i]); }
+for (const z of [-ROWZ, ROWZ]) for (let i = 0; i < 5; i++) CASES.push([(i - 2) * ROWDX, z, (i + (z > 0 ? 2 : 0)) % 5]);
 const CASEW = CASES.map((c) => 'vec3f(' + c[0].toFixed(2) + ',' + c[1].toFixed(2) + ',' + c[2] + ')').join(',');
 const XHUE = [0.5, 0.12, 0.4, 0.86, 0.62, 0.28, 0.45, 0.02, 0.55, 0.8, 0.3, 0, 0.5, 0.88, 0.52, 0.7, 0.84, 0.18, 0.42, 0.08];
+// walk017's exhibits, filled by x017a.js … x017e.js in order: { t: title, f: the function, d: what is shown (the plaque),
+// hue, front (for a flat piece: the angle its front faces, which then sways rather than turns), md (its light: 0 pulses
+// along u, 1 a water line, 2 lighting up in order of u), build(m, hue): the piece, into the XMesh m }
+const X017 = [];
+// the plaques' texture: PLQC across, PLQR down
+const PLQC = 5, PLQR = 14;
 
 // ---------------------------------------------------------------- mesh builder (solid vertex format: f32x3 pos, snorm8x4 normal+aux)
 class Mesh {

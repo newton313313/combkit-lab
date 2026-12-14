@@ -238,14 +238,19 @@ const ECOL = array<vec3f, 5>(vec3f(1., .36, .07), vec3f(.3, 1., .34), vec3f(.55,
 const NCASE = ${CASES.length}u; const CASES = array<vec3f, ${CASES.length}>(${CASEW});
 // a rainbow round h, and each walk's own hue on it
 fn pal(h: f32) -> vec3f { return .5 + .5 * cos(TAU * (h + vec3f(0., .33, .67))); }
-const XHUE = array<f32, ${XHUE.length}>(${XHUE.map((h) => h.toFixed(3)).join(',')});
+const XHUE = array<f32, ${XHUE.length + X017.length}>(${[...XHUE, ...X017.map((x) => x.hue)].map((h) => h.toFixed(3)).join(',')});
 fn caseCol(k: u32) -> vec3f { let z = u32(CASES[k].z); if (z < 5u) { return ECOL[z]; } return pal(XHUE[z - 5u]) * .6; }
 const CPW = f32(${CPW}); const CPH = f32(${CPH}); const CGW = f32(${CGW}); const CGH = f32(${CGH}); const LAMP = vec3f(1., .9, .76);
 // the corners of a quad's two triangles
 const HQ = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), vec2f(-1., -1.), vec2f(1., 1.), vec2f(-1., 1.));
+// the case nearest p: of the nearest in each ring (by angle) and the nearest in the row of solids at p's end of the hall
 fn caseAt(p: vec2f) -> u32 {
-  var b = 0u; var d = 1e9;
-  for (var k = 0u; k < NCASE; k++) { let e = distance(p, CASES[k].xy); if (e < d) { d = e; b = k; } }
+  let a = fract(atan2(p.y, p.x) / TAU + 1.);
+  let i = u32(round(a * ${N1}. - .5) + ${N1}.) % ${N1}u; let j = ${N1}u + u32(round(a * ${N2}.)) % ${N2}u;
+  let s = ${N1 + N2}u + select(0u, 5u, p.y > 0.) + u32(clamp(round(p.x / ${ROWDX}.) + 2., 0., 4.));
+  var b = i; var d = distance(p, CASES[i].xy);
+  let e = distance(p, CASES[j].xy); if (e < d) { b = j; d = e; }
+  if (distance(p, CASES[s].xy) < d) { b = s; }
   return b;
 }
 // light at p (normal n) in or on case k: its lamp in the lid, and the glow of what it shows
@@ -254,11 +259,10 @@ fn caseLight(p: vec3f, n: vec3f, k: u32) -> vec3f {
   let s = vec3f(C.x, FLR + CPH + CGH * .5, C.y) - p; let e2 = dot(s, s);
   return LAMP * 30. * sat(dot(n, v) * inverseSqrt(d2)) / (d2 + 1.) + caseCol(k) * 3. * sat(dot(n, s) * inverseSqrt(e2) * .6 + .4) / (e2 + 1.);
 }
-// the floor darkening round the pedestals' feet
+// the floor darkening round the pedestal's foot (the cases are far enough apart that only the nearest counts)
 fn caseAO(p: vec2f) -> f32 {
-  var a = 1.;
-  for (var k = 0u; k < NCASE; k++) { let q = max(abs(p - CASES[k].xy) - CPW, vec2f(0.)); a *= 1. - .5 * exp(-length(q) * .8); }
-  return a;
+  let q = max(abs(p - CASES[caseAt(p)].xy) - CPW, vec2f(0.));
+  return 1. - .5 * exp(-length(q) * .8);
 }
 fn skyCol(rd: vec3f) -> vec3f {
   let sd = max(dot(rd, g.sun.xyz), 0.);
@@ -463,7 +467,7 @@ struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n
 }
 `;
 
-// the plaques on the walks' pedestals, on the face towards the tank: text from walks.js's plaqueAtlas (2 x 10 plaques)
+// the plaques on the walks' pedestals, on the face towards the tank: text from walks.js's plaqueAtlas (PLQC x PLQR plaques)
 const W_PLAQUE = S_B + S_R + /*wgsl*/`
 @group(1) @binding(0) var tP: texture_2d<f32>;
 struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) uv: vec2f, @location(2) @interpolate(flat) n: vec3f,
@@ -475,7 +479,7 @@ struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) u
   let q = HQ[v];
   let w = vec3f(C.x, FLR + 3.4, C.y) + n * (CPW + .015) + tg * q.x * 1.6 + vec3f(0., q.y * .6, 0.);
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = n; o.k = e;
-  o.uv = (vec2f(f32(e % 2u), f32(e / 2u)) + vec2f(q.x, -q.y) * .5 + .5) / vec2f(2., 10.);
+  o.uv = (vec2f(f32(e % ${PLQC}u), f32(e / ${PLQC}u)) + vec2f(q.x, -q.y) * .5 + .5) / vec2f(${PLQC}., ${PLQR}.);
   return o;
 }
 // dark bronze, the letters in pale gold, lit by the hall and the case's lamp, with a little light of their own

@@ -3,6 +3,7 @@
 // from the 36 there with "walk" in their names, each turned into a piece for one of the twenty cases round the tank.
 // The functions are ported as they are, under their own names (the seeded ones draw from this file's random stream, not
 // numpy's), then drawn: glowing tubes along the walks, with dark mirror stone and pale porcelain round them.
+// The fifty in the outer ring, walk017's (x017a.js … x017e.js), are built here too (meshWalks), after these twenty.
 // ============================================================================
 
 // ---------------------------------------------------------------- combkit's walks, ported
@@ -200,11 +201,16 @@ class XMesh extends Mesh {
     if (n < 2) return;
     for (let k = 1; k < n; k++) L.push(L[k - 1] + hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]));
     const u0 = o.u0 ?? 0, u1 = o.u1 ?? 1, tot = L[n - 1] || 1;
-    let ux = 0.31, uy = 0.9, uz = 0.3;
+    // (where the walk turns straight back, its direction there is the last one; where the frame's up lies along it, a
+    // new up is taken across it)
+    let ux = 0.31, uy = 0.9, uz = 0.3, qx = 1, qy = 0, qz = 0;
     for (let k = 0; k < n; k++) {
       const p = pts[k], a = pts[max(k - 1, 0)], b = pts[min(k + 1, n - 1)];
-      let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
-      let sx = uy * tz - uz * ty, sy = uz * tx - ux * tz, sz = ux * ty - uy * tx; const sl = hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+      let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = hypot(tx, ty, tz);
+      if (tl > 1e-12) { tx /= tl; ty /= tl; tz /= tl; qx = tx; qy = ty; qz = tz; } else { tx = qx; ty = qy; tz = qz; }
+      let sx = uy * tz - uz * ty, sy = uz * tx - ux * tz, sz = ux * ty - uy * tx, sl = hypot(sx, sy, sz);
+      if (sl < 1e-9) { const o = abs(tx) < 0.9; sx = o ? 0 : -tz; sy = o ? tz : 0; sz = o ? -ty : tx; sl = hypot(sx, sy, sz); }
+      sx /= sl; sy /= sl; sz /= sl;
       ux = ty * sz - tz * sy; uy = tz * sx - tx * sz; uz = tx * sy - ty * sx;
       this.U = o.us ? o.us[k] : u0 + (u1 - u0) * L[k] / tot; if (o.hf) this.H = o.hf(this.U);
       const rk = typeof r === 'function' ? r(k) : r, ring = [];
@@ -247,11 +253,12 @@ class XMesh extends Mesh {
 // ---------------------------------------------------------------- the twenty pieces
 // Each is built round its case's centre, inside a cylinder of radius 2.4 from y = -3 to 3 (the glass is 2.8 from the
 // middle, the pedestal's top 3.5 below it, the lamp 3.5 above). Returns the mesh and each piece's [first index, count]
+// an arch from a to b, h high, in n steps; a horizontal circle of radius r at height y, closed (n + 1 points)
+const xArc = (a, b, h, n = 20) => Array.from({ length: n + 1 }, (_, q) => { const t = q / n; return [mix(a[0], b[0], t), mix(a[1], b[1], t) + h * sin(PI * t), mix(a[2], b[2], t)]; });
+const xRing = (r, y, n = 64) => Array.from({ length: n + 1 }, (_, q) => [cos(q / n * TAU) * r, y, sin(q / n * TAU) * r]);
 function meshWalks() {
-  const m = new XMesh(), R = [];
-  const arc = (a, b, h, n = 20) => Array.from({ length: n + 1 }, (_, q) => { const t = q / n; return [mix(a[0], b[0], t), mix(a[1], b[1], t) + h * sin(PI * t), mix(a[2], b[2], t)]; });
-  const ring = (r, y, n = 64) => Array.from({ length: n + 1 }, (_, q) => [cos(q / n * TAU) * r, y, sin(q / n * TAU) * r]);
-  const ex = (e, f) => { rseed(400 + e); const i0 = m.i.length; m.H = XHUE[e]; m.U = 0; f(XHUE[e]); R.push([i0, m.i.length - i0]); };
+  const m = new XMesh(), R = [], arc = xArc, ring = xRing;
+  const ex = (e, f) => { const h = e < 20 ? XHUE[e] : X017[e - 20].hue; rseed(400 + e); const i0 = m.i.length; m.H = h; m.U = 0; f(h); R.push([i0, m.i.length - i0]); };
 
   // 0 counting.walk_rows_cols: a hook walk across a Young diagram, and its shadows on two walls: the rows it passes on
   // one, the columns on the other
@@ -584,6 +591,9 @@ function meshWalks() {
     W.forEach((p, k) => { m.U = k / 23; m.H = h + 0.3 * m.U; m.bead(V(p), k % 23 ? 0.07 : 0.13, 1.7); });
   });
 
+  // 20 … 69 walk017's fifty (x017*.js), in the outer ring
+  X017.forEach((x, j) => ex(20 + j, () => x.build(m, x.hue)));
+
   return { m: m.pack(), R };
 }
 
@@ -612,20 +622,23 @@ const XTEXT = [
   ['2⁹ 條漫步的裙襬', 'walk1d.all_walks(9)', '全部 512 條 ±1 漫步依字典序繞一圈排開：從中心往外是時間，高度是位置。'],
   ['排列多面體上的漫步', "perm_forms.walk('sjt', 4)", 'Steinhaus–Johnson–Trotter 依序列出 24 個排列（取反排列）：每一步都沿著排列多面體的一條邊。'],
 ];
-// the plaques drawn into one texture, 2 across and 10 down, white on black
+// and walk017's, after them
+XTEXT.push(...X017.map((x) => [x.t, x.f, x.d]));
+// the plaques drawn into one texture, PLQC across and PLQR down, white on black
 function plaqueAtlas() {
   const W = 768, H = 288, cv = document.createElement('canvas'), x = cv.getContext('2d');
-  cv.width = W * 2; cv.height = H * 10;
+  cv.width = W * PLQC; cv.height = H * PLQR;
   const CJK = '"Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif', MONO = 'Consolas,"Cascadia Mono",Menlo,monospace';
   x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = x.strokeStyle = '#fff';
   XTEXT.forEach(([title, fn, desc], e) => {
-    const ox = (e % 2) * W, oy = (e >> 1) * H;
+    const ox = (e % PLQC) * W, oy = (e / PLQC | 0) * H;
     x.lineWidth = 3; x.strokeRect(ox + 16, oy + 16, W - 32, H - 32);
     x.font = `600 52px ${CJK}`; x.fillText(title, ox + 46, oy + 88);
     x.font = `26px ${MONO}`; x.globalAlpha = 0.75; x.fillText(fn, ox + 46, oy + 132, W - 92); x.globalAlpha = 1;
     x.font = `25px ${CJK}`;
     let line = '', y = oy + 180;
-    for (const ch of desc) { if (x.measureText(line + ch).width > W - 92) { x.fillText(line, ox + 46, y); line = ''; y += 34; } line += ch; }
+    // (punctuation that may not start a line hangs at the end of the one before)
+    for (const ch of desc) { if (x.measureText(line + ch).width > W - 92 && !'，。、；：！？）」』…'.includes(ch)) { x.fillText(line, ox + 46, y); line = ''; y += 34; } line += ch; }
     x.fillText(line, ox + 46, y);
   });
   return cv;
