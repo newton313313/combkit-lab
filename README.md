@@ -4,17 +4,19 @@
 
 一座可以在瀏覽器裡走進去逛的博物館：每件展品都是 combkit 裡一個「漫步」函數畫出來的，展示箱底座的說明牌寫著名稱、函數和它在畫什麼。
 
+**▶ Walk in · 線上直接逛：[newton313313.github.io/combkit-lab](https://newton313313.github.io/combkit-lab/)**
+
 combkit lab is built on [**Abyssal Garden**](https://github.com/Noniv/abyssal-garden) by **Maksymilian Dendura**. See [Credits](#credits).
 
 ![The hall, with the drained tank in the middle](.github/screenshots/hall.jpg)
 
 ## Try it
 
-1. Download [`index.html`](index.html).
-2. Open it in **Chrome** or **Edge** on a desktop computer.
-3. Wait a few seconds while the museum is built, then press **Enter**.
+Open **[newton313313.github.io/combkit-lab](https://newton313313.github.io/combkit-lab/)** in **Chrome** or **Edge** on a computer (Windows or Mac), wait a few seconds while the museum is built, then press **Enter**.
 
-Nothing to install, and it works offline. It needs a browser with **WebGPU**.
+It needs a browser with **WebGPU**. Safari 26 and later have it too, but the museum has not been tried there yet.
+
+To run it offline, download [`index.html`](index.html) and open it: nothing to install.
 
 ## What's inside
 
