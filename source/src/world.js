@@ -27,21 +27,60 @@ function meshPlato(k) {
   }
   return m;
 }
-// The tank's frame: its floor and the plinth, a steel band round the foot of the glass, the rim and ribs up the outside. The rings
-// are lathed from (r, y) profiles, each segment its own band so the edges stay sharp. aux: 0 stone, 1 steel.
+// a box on the floor plan turned to face angle a: its middle (x, z), half-depth hr along (cos a, sin a), half-width hu
+// across it, from y0 to y1; faces wound outwards, none under it when it stands on y = `under`
+function obox(m, x, z, a, hr, hu, y0, y1, aux, under = FLR) {
+  const d = [cos(a), sin(a)], t = [-sin(a), cos(a)];
+  const P = (i, j, k) => [x + d[0] * i * hr + t[0] * j * hu, k ? y1 : y0, z + d[1] * i * hr + t[1] * j * hu];
+  // each face: its outward axis (0 along d, 1 along t, 2 up) and sign
+  for (const [A, s] of [[0, -1], [0, 1], [1, -1], [1, 1], [2, -1], [2, 1]]) {
+    if (A === 2 && s < 0 && y0 <= under) continue;
+    const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([e, f]) => (A === 0 ? P(s, e, f > 0) : A === 1 ? P(e, s, f > 0) : P(e, f, s > 0)));
+    const u = q[1].map((v, j) => v - q[0][j]), w = q[2].map((v, j) => v - q[0][j]);
+    const nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0];
+    const o = A === 2 ? [0, s, 0] : A === 0 ? [d[0] * s, 0, d[1] * s] : [t[0] * s, 0, t[1] * s];
+    if (nx * o[0] + ny * o[1] + nz * o[2] < 0) q.reverse();
+    const i = q.map((p) => m.v(p[0], p[1], p[2], aux)); m.quad(i[0], i[1], i[2], i[3]);
+  }
+}
+// The tank's frame: its floor (aux 0.4) and the plinth, a steel band round the foot of the glass, the rim and ribs up the
+// outside. The rings are lathed from (r, y) profiles, each segment its own band so the edges stay sharp; the band at
+// the foot leaves the doorway open. The doorway's steel frame, the steps down from it, and the stone steles that carry
+// the plaques of the pieces in the tank. aux: 0 stone, 1 steel, -0.5 / -1 the steles' stone / steel (as the cases')
 function meshTank() {
-  const m = new Mesh(), N = 256;
-  const lathe = (aux, ...prof) => {
+  const m = new Mesh(), N = 256, dg = Math.asin((DOORW / 2 + 0.3) / RO);
+  // round the whole circle, or (gap) from the door's one side to its other the long way
+  const lathe = (aux, gap, ...prof) => {
+    const a0 = gap ? DOORA + dg : 0, a1 = gap ? DOORA - dg + TAU : TAU;
     for (let k = 0; k < prof.length - 1; k++) {
       const [r0, y0] = prof[k], [r1, y1] = prof[k + 1], b = m.p.length / 3;
-      for (let s = 0; s <= N; s++) { const a = s / N * TAU; m.v(cos(a) * r0, y0, sin(a) * r0, aux); m.v(cos(a) * r1, y1, sin(a) * r1, aux); }
+      for (let s = 0; s <= N; s++) { const a = a0 + (a1 - a0) * s / N; m.v(cos(a) * r0, y0, sin(a) * r0, aux); m.v(cos(a) * r1, y1, sin(a) * r1, aux); }
       for (let s = 0; s < N; s++) m.quad(b + s * 2, b + s * 2 + 1, b + s * 2 + 3, b + s * 2 + 2);
     }
   };
-  lathe(0, [0, OY], [RO - 0.2, OY], [PLR - 0.6, OY], [PLR, OY - 0.6], [PLR, FLR + 0.5], [PLR - 0.4, FLR + 0.5], [PLR - 0.4, FLR]); // floor, plinth
-  lathe(1, [RO, OY + 2.6], [RO + 0.4, OY + 2.4], [RO + 0.4, OY]);
-  lathe(1, [RT - 0.5, RIM - 1.6], [RT - 0.5, RIM + 0.4], [RO + 0.6, RIM + 0.4], [RO + 0.6, RIM - 1.6], [RT - 0.5, RIM - 1.6]);
-  for (let k = 0; k < 36; k++) { const a = k / 36 * TAU, c = cos(a), s = sin(a), r = RO + 0.25; m.sweep([[c * r, OY + 2.4, s * r], [c * r, RIM - 1.6, s * r]], 0.45, 0.5, () => [c, 0, s]); }
+  lathe(0.4, false, [0, OY], [RO - 0.2, OY]); // the tank's floor
+  lathe(0, false, [RO - 0.2, OY], [PLR - 0.6, OY], [PLR, OY - 0.6], [PLR, FLR + 0.5], [PLR - 0.4, FLR + 0.5], [PLR - 0.4, FLR]); // plinth
+  lathe(1, true, [RO, OY], [RO, OY + 2.6], [RO + 0.4, OY + 2.4], [RO + 0.4, OY]);
+  lathe(1, false, [RT - 0.5, RIM - 1.6], [RT - 0.5, RIM + 0.4], [RO + 0.6, RIM + 0.4], [RO + 0.6, RIM - 1.6], [RT - 0.5, RIM - 1.6]);
+  for (let k = 0; k < 36; k++) {
+    const a = k / 36 * TAU, c = cos(a), s = sin(a), r = RO + 0.25;
+    if (abs(((a - DOORA + 3 * PI) % TAU) - PI) < dg + 0.01) continue; // none across the doorway
+    m.sweep([[c * r, OY + 2.4, s * r], [c * r, RIM - 1.6, s * r]], 0.45, 0.5, () => [c, 0, s]);
+  }
+  // the doorway: posts either side, the lintel over it, a sill, and the steps down the plinth (of the cases' pale stone)
+  const dx = cos(DOORA), dz = sin(DOORA), tx = -dz, tz = dx, at = (r, u) => [dx * r + tx * u, dz * r + tz * u];
+  for (const u of [-1, 1]) obox(m, ...at(RO + 0.1, u * (DOORW / 2 + 0.3)), DOORA, 0.55, 0.3, OY, OY + DOORH + 0.9, 1, OY);
+  obox(m, ...at(RO + 0.1, 0), DOORA, 0.55, DOORW / 2 + 0.6, OY + DOORH, OY + DOORH + 0.9, 1);
+  obox(m, ...at(RO + 0.1, 0), DOORA, 0.75, DOORW / 2, OY, OY + 0.06, 1, OY);
+  // (step k: from inside the plinth out to PLR + k + 1, its top half a metre below the one above)
+  for (let k = 0; k < STEPN; k++) obox(m, ...at(PLR + (k + 0.7) / 2, 0), DOORA, (k + 1.3) / 2, STEPW / 2, FLR, OY - (k + 1) / 2, -0.5);
+  // the steles: pale stone with a steel band at the foot and a steel cap
+  for (const t of TANKX) {
+    const a = t[4], d = TXD(t), x = t[1] + cos(a) * d, z = t[2] + sin(a) * d;
+    obox(m, x, z, a, 0.45, 2.1, OY, OY + 4.5, -0.5, OY);
+    obox(m, x, z, a, 0.53, 2.18, OY, OY + 0.18, -1, OY);
+    obox(m, x, z, a, 0.55, 2.2, OY + 4.5, OY + 4.75, -1);
+  }
   return m;
 }
 // the display cases, in place: a pale stone pedestal with a steel band at its top and foot, steel posts at the glass's corners (the glass is

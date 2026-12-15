@@ -20,7 +20,7 @@ body {
   body { width: 100dvh; height: 100dvw; transform-origin: 0 0; transform: rotate(90deg) translateY(-100%); }
 }
 
-/* the scene: blurred and dimmed behind the menu, comes into focus when you dive */
+/* the scene: blurred and dimmed behind the menu, comes into focus when you enter */
 canvas {
   position: absolute; width: 100%; height: 100%; touch-action: none; cursor: crosshair;
   transition: filter 1s, transform 1s, opacity 2s;
@@ -74,7 +74,7 @@ button:active, a:active { transform: translateY(.1em); filter: brightness(.9); }
   box-shadow: inset 0 -.2em #0003, 0 0 2em #19c3d6b3;
 }
 
-/* dark plates under the dive button: detail level, list of controls, touch hint */
+/* dark plates under the enter button: detail level, list of controls, touch hint */
 #q, #k, #h { padding: 1em 1.6em; border-radius: .7em; background: #03131cb3; }
 
 /* detail level, and what the tank holds: buttons in a row, the current one lit */
@@ -108,6 +108,22 @@ button:active, a:active { transform: translateY(.1em); filter: brightness(.9); }
 }
 .g #o { display: flex; }
 .p #o { display: none; }
+/* the crosshair while the mouse is captured, lit over a piece; under it the piece's name (with how to fly there), or
+   the name of the piece being flown to */
+#x {
+  position: absolute; top: 50%; left: 50%; display: none; width: .5em; height: .5em; margin: -.25em; border-radius: 50%;
+  box-shadow: 0 0 0 2px #e8fbffb3, 0 0 .4em #000; pointer-events: none; transition: transform .15s, box-shadow .15s;
+}
+.p #x { display: block; }
+#x.on { transform: scale(2.2); box-shadow: 0 0 0 1px #7ff3ff, 0 0 .6em #19c3d6; }
+#t {
+  position: absolute; top: calc(50% + 1.6em); left: 50%; transform: translateX(-50%); display: grid; justify-items: center;
+  gap: .2em; padding: .4em 1em; border-radius: .5em; background: #03131cb3; text-align: center; white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: opacity .25s;
+}
+.g #t.on { opacity: 1; }
+#t span { display: none; font-size: .65em; letter-spacing: .12em; text-transform: uppercase; color: #7ff3ff; }
+#t.h span { display: block; }
 #i {
   position: absolute; top: 1em; left: 1.2em; margin: 0; font: .8em/1.6 ui-monospace, Consolas, monospace;
   white-space: pre-wrap; text-shadow: 0 1px 4px #000; pointer-events: none;
@@ -119,16 +135,17 @@ button:active, a:active { transform: translateY(.1em); filter: brightness(.9); }
 <div id=m>
   <h1>combkit lab</h1>
   <div id=a>
-    <div id=l><div id=p><i id=b></i></div><p id=s>Diving…</p><p id=w hidden>Use Google Chrome for optimal experience</p></div>
+    <div id=l><div id=p><i id=b></i></div><p id=s>Opening…</p><p id=w hidden>Use Google Chrome for optimal experience</p></div>
     <div id=g>
-      <button id=d>Dive in</button>
+      <button id=d>Enter</button>
       <p id=q><span>Detail</span><button>Low</button><button>Medium</button><button>High</button></p>
       <div id=k>
         <p>
-          <i><b>W</b><b>A</b><b>S</b><b>D</b></i>Swim
+          <i><b>W</b><b>A</b><b>S</b><b>D</b></i>Walk
           <i><b>Q</b><b>E</b></i>Down / up
           <i><b>Shift</b></i>Faster
           <i><b>1</b>–<b>7</b></i>Viewpoints
+          <i><b>Click</b></i>Fly to a piece
         </p>
         <p>
           <i><b>Esc</b></i>Menu
@@ -136,11 +153,13 @@ button:active, a:active { transform: translateY(.1em); filter: brightness(.9); }
           <i><b>H</b></i>Stats
         </p>
       </div>
-      <p id=h>Hold to swim forward · slide to steer · second finger to go faster</p>
+      <p id=h>Hold to walk forward · slide to steer · second finger to go faster · tap a piece to fly to it</p>
     </div>
   </div>
 </div>
 <button id=o aria-label=Menu>≡</button>
+<i id=x></i>
+<div id=t><b></b><span>Click to fly there</span></div>
 <pre id=i></pre>
 <script>
 /*SCRIPT*/

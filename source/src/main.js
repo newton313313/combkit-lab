@@ -40,30 +40,16 @@ const tex = (w, h, format, usage, o = {}) => device.createTexture({ size: [w, h,
 // ---------------------------------------------------------------- static resources
 const sRep = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: LV > 1 ? 1 : 8 });
 const sClamp = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-const sCmp = device.createSampler({ compare: 'less-equal', magFilter: 'linear', minFilter: 'linear' });
-// nothing in the water casts the sun's shadows: the shadow map is one texel, cleared once to lit
-const tShadow = tex(1, 1, DEPTH, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING);
-const tWater = tex(WATER, WATER, HDR, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING, { mips: 5 });
 const tDetail = tex(1024, 1024, 'rgba8unorm', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING, { mips: 11 });
-const tVol = tex(NX / 2, NY / 2, 'rg8unorm', TU.TEXTURE_BINDING | TU.COPY_DST, { d: NZ / 2 });
-const tMap = tex(512, 512, 'rgba8unorm', TU.TEXTURE_BINDING | TU.COPY_DST);
 
-const UB = new Float32Array(64), UBS = new Float32Array(64);
+const UB = new Float32Array(64);
 const ubo = device.createBuffer({ size: 256, usage: BU.UNIFORM | BU.COPY_DST });
-const WT = new Float32Array(4), uboW = device.createBuffer({ size: 16, usage: BU.UNIFORM | BU.COPY_DST });
 
 const VF = SS.VERTEX | SS.FRAGMENT;
+// the scene's shaders share the frame's uniforms, a repeating sampler and the detail texture
 const bgl0 = device.createBindGroupLayout({ entries: [
-  { binding: 0, visibility: VF, buffer: {} },
-  { binding: 1, visibility: VF, sampler: {} }, { binding: 2, visibility: VF, sampler: {} }, { binding: 3, visibility: VF, sampler: { type: 'comparison' } },
-  { binding: 4, visibility: VF, texture: { sampleType: 'depth' } },
-  { binding: 5, visibility: VF, texture: {} }, { binding: 6, visibility: VF, texture: {} },
-  { binding: 7, visibility: VF, texture: { viewDimension: '3d' } }, { binding: 8, visibility: VF, texture: {} }] });
-const mkBG0 = (u, sh) => device.createBindGroup({ layout: bgl0, entries: [
-  { binding: 0, resource: { buffer: u } }, { binding: 1, resource: sRep }, { binding: 2, resource: sClamp }, { binding: 3, resource: sCmp },
-  { binding: 4, resource: sh.createView() }, { binding: 5, resource: tWater.createView() }, { binding: 6, resource: tDetail.createView() },
-  { binding: 7, resource: tVol.createView() }, { binding: 8, resource: tMap.createView() }] });
-const bg0 = mkBG0(ubo, tShadow);
+  { binding: 0, visibility: VF, buffer: {} }, { binding: 1, visibility: VF, sampler: {} }, { binding: 6, visibility: VF, texture: {} }] });
+const bg0 = device.createBindGroup({ layout: bgl0, entries: [{ binding: 0, resource: { buffer: ubo } }, { binding: 1, resource: sRep }, { binding: 6, resource: tDetail.createView() }] });
 const pl0 = device.createPipelineLayout({ bindGroupLayouts: [bgl0] });
 
 const bglBlit = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: SS.FRAGMENT, texture: {} }, { binding: 1, visibility: SS.FRAGMENT, sampler: {} }] });
@@ -71,7 +57,7 @@ const plBlit = device.createPipelineLayout({ bindGroupLayouts: [bglBlit] });
 const mBlit = mod(W_BLIT);
 const blitPipe = (entry, format, add) => device.createRenderPipeline({ layout: plBlit, vertex: { module: mBlit, entryPoint: 'vs' },
   fragment: { module: mBlit, entryPoint: entry, targets: [{ format, blend: add ? { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } } : undefined }] } });
-const pMip8 = blitPipe('fsMip', 'rgba8unorm'), pMip16 = blitPipe('fsMip', HDR), pDown0 = blitPipe('fsDown0', HDR), pDown = blitPipe('fsDown', HDR), pUp = blitPipe('fsUp', HDR, true);
+const pMip8 = blitPipe('fsMip', 'rgba8unorm'), pDown0 = blitPipe('fsDown0', HDR), pDown = blitPipe('fsDown', HDR), pUp = blitPipe('fsUp', HDR, true);
 const blitBG = (view) => device.createBindGroup({ layout: bglBlit, entries: [{ binding: 0, resource: view }, { binding: 1, resource: sClamp }] });
 const colorAtt = (view, clear) => ({ view, loadOp: clear ? 'clear' : 'load', storeOp: 'store', clearValue: [0, 0, 0, 0] });
 
@@ -80,7 +66,7 @@ const A = (shaderLocation, offset, format) => ({ shaderLocation, offset, format 
 const vbSolid = { arrayStride: 16, attributes: [A(0, 0, 'float32x3'), A(1, 12, 'snorm8x4')] };
 const ibSolid = { arrayStride: 48, stepMode: 'instance', attributes: [A(2, 0, 'float32x4'), A(3, 16, 'float32x4'), A(4, 32, 'float32x4')] };
 const vbWalkL = { arrayStride: 20, attributes: [A(0, 0, 'float32x3'), A(1, 12, 'snorm8x4'), A(2, 16, 'unorm16x2')] };
-const ibWalkL = { arrayStride: 32, stepMode: 'instance', attributes: [A(3, 0, 'float32x4'), A(4, 16, 'float32x4')] };
+const ibWalkL = { arrayStride: 48, stepMode: 'instance', attributes: [A(3, 0, 'float32x4'), A(4, 16, 'float32x4'), A(5, 32, 'float32x4')] };
 
 const scenePipe = (m, vsE, fsE, buffers, o = {}) => device.createRenderPipeline({ layout: o.layout || pl0,
   vertex: { module: m, entryPoint: vsE, buffers, constants: o.constants },
@@ -89,57 +75,38 @@ const scenePipe = (m, vsE, fsE, buffers, o = {}) => device.createRenderPipeline(
   depthStencil: { format: DEPTH, depthWriteEnabled: !o.blend, depthCompare: 'greater' }, multisample: { count: AA } });
 
 await say('Compiling shaders…', 0.05, 300);
-const mSurf = mod(W_SURF);
 const pShow = scenePipe(mod(W_POLY), 'vsShow', 'fsShow', [vbSolid, ibSolid]);
 const OVER = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } };
-const pSurf = scenePipe(mSurf, 'vs', 'fs', []), pSurfA = scenePipe(mSurf, 'vs', 'fsA', [], { blend: OVER });
 const mRoom = mod(W_ROOM), pHall = scenePipe(mRoom, 'vsHall', 'fsHall', []), pTank = scenePipe(mRoom, 'vsTank', 'fsTank', [vbSolid]);
 const pGlass = scenePipe(mRoom, 'vsGlass', 'fsGlass', [], { strip: true, blend: OVER }), pCaseG = scenePipe(mRoom, 'vsCase', 'fsCase', [], { blend: OVER });
+const pDoor = scenePipe(mRoom, 'vsDoor', 'fsDoor', [], { blend: OVER });
 const bglPlq = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: SS.FRAGMENT, texture: {} }] });
 const pWalk = scenePipe(mod(W_WALK), 'vs', 'fs', [vbWalkL, ibWalkL]), pPlaque = scenePipe(mod(W_PLAQUE), 'vs', 'fs', [], { layout: device.createPipelineLayout({ bindGroupLayouts: [bgl0, bglPlq] }) });
 
-const mWater = mod(W_WATER);
-const pWater = device.createRenderPipeline({ layout: 'auto', vertex: { module: mWater, entryPoint: 'vs' }, fragment: { module: mWater, entryPoint: 'fs', targets: [{ format: HDR }] } });
-const bgWater = device.createBindGroup({ layout: pWater.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uboW } }] });
-const waterViews = [0, 1, 2, 3, 4].map((m) => tWater.createView({ baseMipLevel: m, mipLevelCount: 1 }));
-const waterBG = waterViews.map((v) => blitBG(v));
-const waterPass = waterViews.map((v) => ({ colorAttachments: [colorAtt(v, true)] }));
-
-const mRays = mod(W_RAYS), mPost = mod(W_POST), mRB = mod(W_RBLUR);
-const pRB = device.createRenderPipeline({ layout: 'auto', vertex: { module: mRB, entryPoint: 'vs' }, fragment: { module: mRB, entryPoint: 'fs', targets: [{ format: HDR }] } });
-const pRays = device.createRenderPipeline({ layout: 'auto', vertex: { module: mRays, entryPoint: 'vs' }, fragment: { module: mRays, entryPoint: 'fs', targets: [{ format: HDR }] } });
+const mPost = mod(W_POST);
 const pPost = device.createRenderPipeline({ layout: 'auto', vertex: { module: mPost, entryPoint: 'vs' }, fragment: { module: mPost, entryPoint: 'fs', targets: [{ format: FMT }] } });
 
-// ---------------------------------------------------------------- sun + shadow matrix
+// ---------------------------------------------------------------- the sun (it shines in through the skylight)
 const SUN = (() => { const v = [0.27, 1, -0.24], l = hypot(...v); return v.map((c) => c / l); })();
-{
-  const L = SUN, lr = [L[1], -L[0], 0], ll = hypot(...lr); lr[0] /= ll; lr[1] /= ll;
-  const lu = [L[1] * lr[2] - L[2] * lr[1], L[2] * lr[0] - L[0] * lr[2], L[0] * lr[1] - L[1] * lr[0]];
-  const R = 225, d0 = -175, d1 = 125, m = UBS;
-  m[0] = lr[0] / R; m[4] = lr[1] / R; m[8] = lr[2] / R; m[12] = 0;
-  m[1] = lu[0] / R; m[5] = lu[1] / R; m[9] = lu[2] / R; m[13] = 0;
-  m[2] = -L[0] / (d1 - d0); m[6] = -L[1] / (d1 - d0); m[10] = -L[2] / (d1 - d0); m[14] = d1 / (d1 - d0);
-  m[3] = 0; m[7] = 0; m[11] = 0; m[15] = 1;
-  for (let i = 0; i < 16; i++) { UBS[16 + i] = m[i]; UB[16 + i] = m[i]; }
-  for (let i = 0; i < 3; i++) { UB[48 + i] = UBS[48 + i] = SUN[i]; }
-}
+for (let i = 0; i < 3; i++) UB[48 + i] = SUN[i];
 
 // ---------------------------------------------------------------- viewpoints and camera path
 // marks a load in progress (quality.js); leaving the page before it ends is not a crash
 keep('museumLoad', 1);
 addEventListener('pagehide', () => keep('museumLoad', ''));
-// preset viewpoints in the water (position, look-at), keys 1-6: where the garden's were, at the same depths
+// preset viewpoints (position, look-at), keys 1-6: in the drained tank, from just inside its door, round the pieces on
+// its floor and from over its rim
 const POSES = [
-  [10, -41.74, 7, -9, -31, -10],
-  [50, -42.12, 34, 58, -23, 8],
-  [-26, -42.47, -100, 0, -9, -108],
-  [-55, -41.47, -18, -60, -30, 8],
-  [10, -43, -62, 6, -22, -90],
-  [3, -42.55, 62, 1, -28, 100],
+  [-75, -54.2, 107, 0, -30, 0],
+  [-35, -52, 12, -83, -33, 39],
+  [-60, -22, -100, 0, -36, 0],
+  [50, -53, -12, 83, -36, -39],
+  [-190, 16, 150, -40, -48, 40],
+  [-106, -60.6, 152, -80, -48, 115],
 ];
 // key 7: out in the hall, looking at the tank
 const HALLV = [-205, 14, 228, 0, -30, 0];
-// 60 s camera path (position + look-at, Catmull-Rom) through the water: dev.js flies along it
+// 60 s camera path (position + look-at, Catmull-Rom) through the tank, among its pieces: dev.js flies along it
 const FLY = new Float32Array([
   10, -42.2, 7, -9, -31, -10,
   7.5, -41.8, 5.5, -10, -31, -12,
@@ -170,7 +137,7 @@ const FLY = new Float32Array([
 const FLYN = FLY.length / 6, FLYT = 60, LUTN = 1024, flyLUT = new Float32Array(LUTN + 1);
 // per-frame float state lives in one preallocated array, so the frame loop allocates no heap numbers
 const F = new Float64Array(32), P6 = new Float64Array(6);
-const CX = 0, CY = 1, CZ = 2, YAW = 3, PIT = 4, FX = 5, FY = 6, FZ = 7, RX = 8, RZ = 9, UX = 10, UY = 11, UZ = 12, VX = 13, VY = 14, VZ = 15, TIME = 16, FLT = 17, LAST = 18, GPU = 19, HUDT = 20, SPL = 21, MX = 22, MY = 23, MZ = 24, AIR = 25, HT = 26;
+const CX = 0, CY = 1, CZ = 2, YAW = 3, PIT = 4, FX = 5, FY = 6, FZ = 7, RX = 8, RZ = 9, UX = 10, UY = 11, UZ = 12, VX = 13, VY = 14, VZ = 15, FLT = 17, LAST = 18, GPU = 19, HUDT = 20, SPL = 21, MX = 22, MY = 23, MZ = 24, HT = 26, DOOR = 27;
 // aim the camera from P6 = position + look-at point
 function aim() {
   const dx = P6[3] - P6[0], dy = P6[4] - P6[1], dz = P6[5] - P6[2];
@@ -200,13 +167,8 @@ function flyAt() {
   F[SPL] = flyLUT[k] + (flyLUT[k + 1] - flyLUT[k]) * (s - k); flyRaw();
 }
 
-// ---------------------------------------------------------------- the tank: water only
-// The water's light reads a volume over the tank (r how open the water is, g how much skylight reaches it): with nothing
-// in it, all open and all lit. The ground map (purple zone, sand) stays empty
-Q.writeTexture({ texture: tVol }, new Uint8Array(NX * NY * NZ / 4).fill(255), { bytesPerRow: NX, rowsPerImage: NY / 2 }, [NX / 2, NY / 2, NZ / 2]);
-
 await say('Building set pieces…', 0.6, 600);
-// mesh ids: 0-4 the Platonic solids, 5 the tank's frame and floor, 6 the display cases in the hall
+// mesh ids: 0-4 the Platonic solids, 5 the tank's frame, floor, door and steps, 6 the display cases in the hall
 const meshes = [...[0, 1, 2, 3, 4].map((k) => meshPlato(k).build()), meshTank().build(), meshCases().build()];
 let nV = 0, nI = 0;
 for (const m of meshes) { m.v0 = nV; m.i0 = nI; nV += m.nv; nI += m.ib.length; }
@@ -224,13 +186,50 @@ for (let k = 0; k < 5; k++) {
 const ibShow = buf(new Float32Array(showD), BU.VERTEX);
 // the walks on show (walks.js, then walk017's from x017*.js), one in each case of the two rings, each turning on its own
 // (the flat ones swaying, their fronts XFRONT or the piece's front towards the tank): 17 follows a water line up and
-// down, 10 lights up in order, walk017's light as their md says; and their plaques, drawn into a texture with its mips
-const WK = meshWalks(), walkD = [];
+// down, 10 lights up in order, walk017's light as their md says. Then the pieces in the tank (TANKX), large, standing on
+// its floor and turning slowly. And all their plaques, drawn into a texture with its mips
+const WK = meshWalks(), walkD = [], TXB = [];
 rseed(17);
 for (let i = 0; i < WK.R.length; i++) {
   const c = CASES[i], x = X017[i - 20], f = x ? x.front : XFRONT[i], ph = f === undefined ? rnd() * TAU : atan2(-c[0], -c[1]) - f;
-  walkD.push(c[0], FLR + CPH + CGH * 0.5, c[1], rr(0.07, 0.12) * (rnd() < 0.5 ? -1 : 1), ph, 0.05, x ? x.md || 0 : i === 17 ? 1 : i === 10 ? 2 : 0, f === undefined ? 0 : 1);
+  walkD.push(c[0], FLR + CPH + CGH * 0.5, c[1], rr(0.07, 0.12) * (rnd() < 0.5 ? -1 : 1), ph, 0.05, x ? x.md || 0 : i === 17 ? 1 : i === 10 ? 2 : 0, f === undefined ? 0 : 1, 1, 0, 0, 0);
 }
+{ // a piece's lowest point stands on the tank's floor; TXB: the middle of the ball it fits in and its radius, for culling,
+  // then the upright cylinder it fits in (radius, bottom, top), for picking it out, and how wide it is round its top and
+  // its foot (the upper and lower quarters), for framing it
+  const P = new Float32Array(WK.m.vb), I = WK.m.ib;
+  for (const [e, x, z, k] of TANKX) {
+    const [i0, n] = WK.R[e], x0 = X017[e - 20]; let lo = 1e9, hi = -1e9, rm = 0, rt = 0, rb = 0;
+    for (let q = i0; q < i0 + n; q++) { const v = I[q] * 5, y = P[v + 1]; lo = min(lo, y); hi = max(hi, y); rm = max(rm, hypot(P[v], P[v + 2])); }
+    for (let q = i0; q < i0 + n; q++) {
+      const v = I[q] * 5, u = (P[v + 1] - lo) / (hi - lo), r = hypot(P[v], P[v + 2]);
+      if (u > 0.75) rt = max(rt, r); else if (u < 0.25) rb = max(rb, r);
+    }
+    const y = OY - lo * k;
+    walkD.push(x, y, z, rr(0.035, 0.05) * (rnd() < 0.5 ? -1 : 1), rnd() * TAU, 0, x0.md || 0, 0, k, 1, 0, 0);
+    TXB.push([x, y + (lo + hi) / 2 * k, z, hypot(rm, (hi - lo) / 2) * k, rm * k, OY, y + hi * k, (rt - rb) / max(rt, rb, 1e-6)]);
+  }
+}
+// Everything on show, to be picked out with a click and flown to. EXB: 7 floats each: 0 for a case (a box), 1 for a piece
+// in the tank (an upright cylinder), its middle x z, half-width or radius, bottom, top, then 0. EXV: where to look at it
+// from, [x y z, look-at x y z]: a case from 11 m in front of its plaque, its piece and plaque both in view; a piece in
+// the tank from its plaque's side (a little round, past the stele), level with its middle and looking a little to its
+// wider end (whose near side comes further out in the view), as far off as it takes to see all of it, but not out at the glass. EXT: its name
+const SOLN = ['正四面體', '正六面體', '正八面體', '正十二面體', '正二十面體'];
+const NEX = CASES.length + TANKX.length, EXB = new Float32Array(NEX * 7), EXV = [], EXT = [];
+CASES.forEach(([x, z, w], i) => {
+  const ax = i < N1 + N2 && abs(x) > abs(z) - 0.5, nx = ax ? -Math.sign(x) : 0, nz = ax ? 0 : -Math.sign(z);
+  EXB.set([0, x, z, CPW + 0.12, FLR, FLR + CPH + CGH + 0.35], i * 7);
+  EXV.push([x + nx * 11, -53, z + nz * 11, x + nx * 0.3, -55.4, z + nz * 0.3]);
+  EXT.push(w < 5 ? SOLN[w] : XTEXT[w - 5][0]);
+});
+TANKX.forEach(([e, x, z, , a], t) => {
+  const [, yc, , , rc, y0, y1, wt] = TXB[t], f = a + 0.2, c = cos(f), s = sin(f), b = x * c + z * s, q = x * x + z * z - (RO - 4) ** 2;
+  const D = min(hypot(rc, (y1 - y0) / 2) / 0.52, -b + sqrt(b * b - q));
+  EXB.set([1, x, z, rc, y0, y1], (CASES.length + t) * 7);
+  EXV.push([x + c * D, yc, z + s * D, x, yc + 0.1 * wt * (y1 - y0), z]);
+  EXT.push(XTEXT[e][0]);
+});
 const vbWalk = buf(new Uint8Array(WK.m.vb), BU.VERTEX), ibWalkI = buf(WK.m.ib, BU.INDEX), ibWalkD = buf(new Float32Array(walkD), BU.VERTEX);
 const tPlq = tex(768 * PLQC, 288 * PLQR, 'r8unorm', TU.TEXTURE_BINDING | TU.COPY_DST | TU.RENDER_ATTACHMENT, { mips: 6 });
 for (let l = 0, src = plaqueAtlas(); l < 6; l++) {
@@ -239,7 +238,7 @@ for (let l = 0, src = plaqueAtlas(); l < 6; l++) {
 }
 const bgPlq = device.createBindGroup({ layout: bglPlq, entries: [{ binding: 0, resource: tPlq.createView() }] });
 
-// ---------------------------------------------------------------- one-time bakes: detail texture, shadow map (lit)
+// ---------------------------------------------------------------- one-time bake: the detail texture
 {
   const m = mod(W_DETAIL), p = device.createRenderPipeline({ layout: 'auto', vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: 'fs', targets: [{ format: 'rgba8unorm' }] } });
   const e = device.createCommandEncoder();
@@ -251,18 +250,13 @@ const bgPlq = device.createBindGroup({ layout: bglPlq, entries: [{ binding: 0, r
   }
   Q.submit([e.finish()]);
 }
-{
-  const e = device.createCommandEncoder();
-  e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tShadow.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end();
-  Q.submit([e.finish()]);
-}
 
 // ---------------------------------------------------------------- render targets (rebuilt on resize)
 // The scene is drawn at `pix` pixels and scaled up to the window. frame() tunes it and the draw distance scale `det`
 // for 60 fps; both start where the last visit left them.
-const PIXMAX = 2560 * 1440, PIXMIN = mob ? 25e4 : 5e5, DETMIN = 1; // det stays 1: with the water empty there is nothing to draw less of
+const PIXMAX = 2560 * 1440, PIXMIN = mob ? 25e4 : 5e5, DETMIN = 1; // det stays 1: there is nothing to draw less of
 let W = 0, H = 0, DW = 0, DH = 0, pix = +SV[1] || (LV > 1 ? 41e4 : mob ? 1280 * 720 : PIXMAX), det = 1, dynN = 0, dynT = 0, dynG = 0, dynGN = 0, dynBad = 0, dynOk = 0, dynWait = 3;
-let passScene, passRays, passBlur, bgBlur, passPost, bgRays, bgPost, bloomPass = [], bloomBG = [], targets = [];
+let passScene, passPost, bgPost, bloomPass = [], bloomBG = [], targets = [];
 const NB = 6;
 function resize() {
   DW = max(2, round(canvas.clientWidth * devicePixelRatio)); DH = max(2, round(canvas.clientHeight * devicePixelRatio));
@@ -273,23 +267,18 @@ function resize() {
   W = w; H = h; canvas.width = W; canvas.height = H;
   ctx.configure({ device, format: FMT, alphaMode: 'opaque' });
   for (const t of targets) t.destroy();
-  const tMS = tex(AA > 1 ? W : 1, H, HDR, TU.RENDER_ATTACHMENT, { samples: AA }), tDp = tex(W, H, DEPTH, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING, { samples: AA });
-  const tRes = tex(W, H, HDR, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING), tRay = tex(W / 2, H / 2, HDR, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING), tRay2 = tex(W / 2, H / 2, HDR, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING);
-  targets = [tMS, tDp, tRes, tRay, tRay2];
+  const tMS = tex(AA > 1 ? W : 1, H, HDR, TU.RENDER_ATTACHMENT, { samples: AA }), tDp = tex(W, H, DEPTH, TU.RENDER_ATTACHMENT, { samples: AA });
+  const tRes = tex(W, H, HDR, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING);
+  targets = [tMS, tDp, tRes];
   const bl = [];
   for (let i = 0; i < NB; i++) { const t = tex(max(1, W >> (i + 1)), max(1, H >> (i + 1)), HDR, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING); bl.push(t); targets.push(t); }
-  const vDp = tDp.createView(), vRes = tRes.createView(), vRay = tRay.createView(), vRay2 = tRay2.createView(), vBl = bl.map((t) => t.createView());
+  const vDp = tDp.createView(), vRes = tRes.createView(), vBl = bl.map((t) => t.createView());
   // without anti-aliasing (Low) the scene goes straight into the resolve target, and tMS is one unused column
   passScene = { colorAttachments: [{ view: AA > 1 ? tMS.createView() : vRes, resolveTarget: AA > 1 ? vRes : undefined, loadOp: 'clear', storeOp: AA > 1 ? 'discard' : 'store', clearValue: [0, 0, 0, 1] }],
     depthStencilAttachment: { view: vDp, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } };
-  passRays = { colorAttachments: [colorAtt(vRay, true)] };
-  passBlur = { colorAttachments: [colorAtt(vRay2, true)] };
-  bgBlur = device.createBindGroup({ layout: pRB.getBindGroupLayout(0), entries: [{ binding: 0, resource: vRay }] });
   passPost = { colorAttachments: [{ view: null, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] };
-  bgRays = device.createBindGroup({ layout: pRays.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: ubo } }, { binding: 1, resource: sRep }, { binding: 2, resource: sCmp },
-    { binding: 3, resource: tShadow.createView() }, { binding: 4, resource: tWater.createView() }, { binding: 5, resource: vDp }, { binding: 6, resource: tVol.createView() }, { binding: 7, resource: sClamp }] });
   bgPost = device.createBindGroup({ layout: pPost.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: ubo } }, { binding: 1, resource: sClamp }, { binding: 2, resource: vRes },
-    { binding: 3, resource: vRay2 }, { binding: 4, resource: vBl[0] }, { binding: 5, resource: vDp }] });
+    { binding: 3, resource: vBl[0] }] });
   bloomPass = []; bloomBG = [];
   // down: res -> b0 -> ... -> b5 ; up: b5 -> b4 (additive) ... -> b0
   for (let i = 0; i < NB; i++) { bloomPass.push({ colorAttachments: [colorAtt(vBl[i], true)] }); bloomBG.push(blitBG(i ? vBl[i - 1] : vRes)); }
@@ -319,10 +308,14 @@ if (hasTS) {
 
 // ---------------------------------------------------------------- frame
 let hud = false;
-let kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, l2x = 0, l2y = 0, hN = 0, hMax = 0, hMin = 1e9, hPer = 1e9, hLate = 0, hTot = 0, tId = -1, tN = 0, tx0 = 0, ty0 = 0, tx = 0, ty = 0;
-const TANH = 0.6, NEAR = 0.1, EXPO = 0.62, RAYS = 0.54, HALLX = 1;
+let kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, l2x = 0, l2y = 0, hN = 0, hMax = 0, hMin = 1e9, hPer = 1e9, hLate = 0, hTot = 0, tId = -1, tN = 0, tx0 = 0, ty0 = 0, tx = 0, ty = 0, tT0 = 0, tTap = false, tU = 0, tV = 0;
+const TANH = 0.6, NEAR = 0.1, EXPO = 0.62;
 const submitList = [null];
-let wT = -1;
+// is a ball (middle x y z, radius q) at least partly in view (the camera basis F[FX..UZ] set)
+const seen = (x, y, z, q, ta) => {
+  const dx = x - F[CX], dy = y - F[CY], dz = z - F[CZ], d = dx * F[FX] + dy * F[FY] + dz * F[FZ];
+  return d > -q && abs(dx * F[RX] + dz * F[RZ]) <= d * ta + q * sqrt(1 + ta * ta) && abs(dx * F[UX] + dy * F[UY] + dz * F[UZ]) <= d * TANH + q * sqrt(1 + TANH * TANH);
+};
 function render() {
   // camera basis (right vector is horizontal)
   const cx = F[CX], cy = F[CY], cz = F[CZ], pitch = F[PIT], yaw = F[YAW];
@@ -334,65 +327,41 @@ function render() {
   m[1] = ux * sy; m[5] = uy * sy; m[9] = uz * sy; m[13] = -(ux * cx + uy * cy + uz * cz) * sy;
   m[2] = 0; m[6] = 0; m[10] = 0; m[14] = NEAR;
   m[3] = fx; m[7] = fy; m[11] = fz; m[15] = -(fx * cx + fy * cy + fz * cz);
-  m[32] = cx; m[33] = cy; m[34] = cz; m[35] = F[TIME];
+  m[32] = cx; m[33] = cy; m[34] = cz;
   m[36] = rx; m[37] = 0; m[38] = rz; m[39] = TANH * asp;
   m[40] = ux; m[41] = uy; m[42] = uz; m[43] = TANH;
   m[44] = fx; m[45] = fy; m[46] = fz; m[47] = NEAR;
-  let ek = (-cy - 8) / 26; ek = ek < 0 ? 0 : ek > 1 ? 1 : ek;
-  // how far the camera is from the water (0 in it)
-  const rc = sqrt(cx * cx + cz * cz), ar = rc > RO ? rc - RO : 0, ay = cy > 0 ? cy : cy < OY ? OY - cy : 0;
-  const a = F[AIR] = m[59] = sqrt(ar * ar + ay * ay), out = a > 0;
-  m[56] = EXPO * (out ? HALLX : 0.6 + 0.4 * ek); m[57] = RAYS; m[58] = det; m[60] = F[HT];
+  m[56] = EXPO; m[60] = F[HT]; m[61] = F[DOOR];
   Q.writeBuffer(ubo, 0, UB);
-  // the water's texture moves with the tank's clock: while that is stopped the last one stands
-  const wNew = wT !== F[TIME];
-  if (wNew) { wT = WT[0] = F[TIME]; Q.writeBuffer(uboW, 0, WT); }
 
   const e = device.createCommandEncoder();
   let slot = null;
   if (hasTS) { for (let i = 0; i < qRead.length; i++) if (!qRead[i].busy) { slot = qRead[i]; break; } }
-  waterPass[0].timestampWrites = slot && wNew ? tsBegin : undefined;
-  passScene.timestampWrites = slot && !wNew ? tsBegin : undefined;
+  passScene.timestampWrites = slot ? tsBegin : undefined;
   passPost.timestampWrites = slot ? tsEnd : undefined;
-  // animated water texture + mips
-  let r;
-  if (wNew) {
-    r = e.beginRenderPass(waterPass[0]); r.setPipeline(pWater); r.setBindGroup(0, bgWater); r.draw(3); r.end();
-    for (let i = 1; i < 5; i++) { r = e.beginRenderPass(waterPass[i]); r.setPipeline(pMip16); r.setBindGroup(0, waterBG[i - 1]); r.draw(3); r.end(); }
-  }
   // scene
-  r = e.beginRenderPass(passScene);
+  let r = e.beginRenderPass(passScene);
   r.setBindGroup(0, bg0);
   // the solids on show in the hall
   r.setPipeline(pShow); r.setVertexBuffer(0, vbMesh); r.setVertexBuffer(1, ibShow); r.setIndexBuffer(ibMesh, 'uint32');
   for (let i = 0; i < 5; i++) { const g = showR[i], m = meshes[i]; if (g[1]) r.drawIndexed(m.ib.length, g[1], m.i0, m.v0, g[0]); }
-  // the hall, the tank's frame and the display cases, and the water's surface when it is seen from below
+  // the hall, the tank's frame, floor and steps, and the display cases
   r.setPipeline(pHall); r.draw(36);
   r.setPipeline(pTank); r.drawIndexed(TANK.ib.length, 1, TANK.i0, TANK.v0, 0);
   r.drawIndexed(CASEM.ib.length, 1, CASEM.i0, CASEM.v0, 0);
-  // the walks on show (those whose case is out of view skipped: a ball of radius 4.5 round its middle against the view)
-  // and their plaques
+  // the walks on show, those out of view skipped (a ball of radius 4.5 round a case's middle, or round a piece in the
+  // tank), and their plaques
   r.setPipeline(pWalk); r.setVertexBuffer(0, vbWalk); r.setVertexBuffer(1, ibWalkD); r.setIndexBuffer(ibWalkI, 'uint32');
-  const ta = TANH * asp, ka = 4.5 * sqrt(1 + ta * ta), kb = 4.5 * sqrt(1 + TANH * TANH);
-  for (let i = 0; i < WK.R.length; i++) {
-    const c = CASES[i], dx = c[0] - cx, dy = FLR + CPH + CGH * 0.5 - cy, dz = c[1] - cz, d = dx * fx + dy * fy + dz * fz;
-    if (d < -4.5 || abs(dx * rx + dz * rz) > d * ta + ka || abs(dx * ux + dy * uy + dz * uz) > d * TANH + kb) continue;
-    r.drawIndexed(WK.R[i][1], 1, WK.R[i][0], 0, i);
-  }
-  r.setPipeline(pPlaque); r.setBindGroup(1, bgPlq); r.draw(6, WK.R.length);
-  const below = cy < 0, wet = below && rc < RO, inT = rc < RO;
-  if (below) { r.setPipeline(pSurf); r.draw(288); }
-  // blended layers, the farthest first: the surface, the tank's glass and the cases' glass;
-  // the cases' glass is behind all of it from in the tank, in front from the hall
-  if (inT) { r.setPipeline(pCaseG); r.draw(24, CASES.length); }
-  if (wet) { r.setPipeline(pGlass); r.draw(514); }
-  if (!below) { r.setPipeline(pSurfA); r.draw(288); }
-  if (!wet) { r.setPipeline(pGlass); r.draw(514); }
-  if (!inT) { r.setPipeline(pCaseG); r.draw(24, CASES.length); }
+  const ta = TANH * asp, nw = WK.R.length;
+  for (let i = 0; i < nw; i++) { const c = CASES[i]; if (seen(c[0], FLR + CPH + CGH * 0.5, c[1], 4.5, ta)) r.drawIndexed(WK.R[i][1], 1, WK.R[i][0], 0, i); }
+  for (let t = 0; t < TANKX.length; t++) { const b = TXB[t], R = WK.R[TANKX[t][0]]; if (seen(b[0], b[1], b[2], b[3], ta)) r.drawIndexed(R[1], 1, R[0], 0, nw + t); }
+  r.setPipeline(pPlaque); r.setBindGroup(1, bgPlq); r.draw(6, nw + TANKX.length);
+  // blended layers, the farthest first: from in the tank the cases' glass, the tank's glass, the door's leaves (just
+  // inside it); from the hall the other way round
+  const inT = cx * cx + cz * cz < RO * RO;
+  if (inT) { r.setPipeline(pCaseG); r.draw(24, CASES.length); r.setPipeline(pGlass); r.draw(514); r.setPipeline(pDoor); r.draw(12); }
+  else { r.setPipeline(pDoor); r.draw(12); r.setPipeline(pGlass); r.draw(514); r.setPipeline(pCaseG); r.draw(24, CASES.length); }
   r.end();
-  // light shafts
-  r = e.beginRenderPass(passRays); r.setPipeline(pRays); r.setBindGroup(0, bgRays); r.draw(3); r.end();
-  r = e.beginRenderPass(passBlur); r.setPipeline(pRB); r.setBindGroup(0, bgBlur); r.draw(3); r.end();
   // bloom
   for (let i = 0; i < bloomPass.length; i++) {
     r = e.beginRenderPass(bloomPass[i]); r.setPipeline(i === 0 ? pDown0 : i < NB ? pDown : pUp); r.setBindGroup(0, bloomBG[i]); r.draw(3); r.end();
@@ -406,9 +375,124 @@ function render() {
   if (slot) { slot.busy = true; slot.b.mapAsync(GPUMapMode.READ).then(slot.done); }
 }
 
-// CS[j] = distance to the rock (metres, < 0 in water) at the camera + CE[3j..3j+2]: the camera, then ±0.375 m on
-// each axis for the gradient
-const CR = 0.5; // the camera's radius against the plinth
+const CR = 0.5; // the camera's radius against the plinth and the glass
+// the door's middle, and the way across it
+const DCX = cos(DOORA) * RO, DCZ = sin(DOORA) * RO, DTX = -sin(DOORA), DTZ = cos(DOORA);
+
+// ---------------------------------------------------------------- picking a piece out, and flying to it
+// where a ray (from o along d) first goes into a box or an upright cylinder from outside it (Infinity: it doesn't)
+let sl0 = 0, sl1 = 0;
+const slab = (o, d, lo, hi) => {
+  if (abs(d) < 1e-9) { if (o < lo || o > hi) sl1 = -1; return; }
+  let a = (lo - o) / d, b = (hi - o) / d; if (a > b) { const c = a; a = b; b = c; }
+  if (a > sl0) sl0 = a; if (b < sl1) sl1 = b;
+};
+const box = (ox, oy, oz, dx, dy, dz, x, z, h, y0, y1) => {
+  sl0 = -1e9; sl1 = 1e9; slab(ox, dx, x - h, x + h); slab(oy, dy, y0, y1); slab(oz, dz, z - h, z + h);
+  return sl0 > 0 && sl0 <= sl1 ? sl0 : Infinity;
+};
+const cyl = (ox, oy, oz, dx, dy, dz, x, z, r, y0, y1) => {
+  sl0 = -1e9; sl1 = 1e9; slab(oy, dy, y0, y1);
+  const px = ox - x, pz = oz - z, a = dx * dx + dz * dz, b = px * dx + pz * dz, c = px * px + pz * pz - r * r;
+  if (a < 1e-12) { if (c > 0) return Infinity; } else {
+    const D = b * b - a * c; if (D < 0) return Infinity;
+    const s = sqrt(D), ta = (-b - s) / a, tb = (-b + s) / a; if (ta > sl0) sl0 = ta; if (tb < sl1) sl1 = tb;
+  }
+  return sl0 > 0 && sl0 <= sl1 ? sl0 : Infinity;
+};
+// where a ray first meets the steel band round the foot of the glass, from either side
+const band = (ox, oy, oz, dx, dy, dz) => {
+  const a = dx * dx + dz * dz, b = ox * dx + oz * dz, D = b * b - a * (ox * ox + oz * oz - RO * RO);
+  if (a < 1e-12 || D < 0) return Infinity;
+  const s = sqrt(D); let t = (-b - s) / a, y = oy + dy * t;
+  if (t > 0 && y > OY && y < OY + 2.6) return t;
+  t = (-b + s) / a; y = oy + dy * t;
+  return t > 0 && y > OY && y < OY + 2.6 ? t : Infinity;
+};
+// the nearest thing on show along the ray that the plinth or the band at the glass's foot doesn't hide, or -1; far off
+// they are a little easier to hit
+function pick(ox, oy, oz, dx, dy, dz) {
+  let best = -1, bt = min(cyl(ox, oy, oz, dx, dy, dz, 0, 0, PLR, FLR, OY), band(ox, oy, oz, dx, dy, dz));
+  for (let i = 0; i < NEX; i++) {
+    const o = i * 7, x = EXB[o + 1], z = EXB[o + 2], g = 0.006 * hypot(x - ox, z - oz);
+    const t = (EXB[o] ? cyl : box)(ox, oy, oz, dx, dy, dz, x, z, EXB[o + 3] + g, EXB[o + 4] - g, EXB[o + 5] + g);
+    if (t < bt) { bt = t; best = i; }
+  }
+  return best;
+}
+// what is at the point (u, v) of the view (0 to 1 across and down), with the camera basis of the last frame drawn
+const pickAt = (u, v) => {
+  const a = (2 * u - 1) * TANH * W / H, b = (1 - 2 * v) * TANH;
+  const dx = F[FX] + F[RX] * a + F[UX] * b, dy = F[FY] + F[UY] * b, dz = F[FZ] + F[RZ] * a + F[UZ] * b, l = hypot(dx, dy, dz);
+  return pick(F[CX], F[CY], F[CZ], dx / l, dy / l, dz / l);
+};
+// The flight: a path from where the camera is to the piece's viewpoint, sampled with the distance along it (FS: x y z and
+// that distance, FSN points), flown in F[FDUR] s; the view turns from where it looked to the piece on the way. It goes up
+// and over the glass where it would cross it, and over the tank where it would pass through it; otherwise in a low arc
+const FT = 28, FDUR = 29, FL0 = new Float64Array(3), FL1 = new Float64Array(3);
+let FS = null, FSN = 0, flyI = -1;
+function flyTo(i) {
+  const v = EXV[i], ox = F[CX], oy = F[CY], oz = F[CZ], dx = v[0] - ox, dz = v[2] - oz, a = dx * dx + dz * dz, H = RIM + 14;
+  const P = [[ox, oy, oz]], at = (u) => [ox + dx * u, H, oz + dz * u];
+  const cross = (R) => { // where the way (as the crow flies) crosses the circle R round the tank, as fractions of it
+    const b = ox * dx + oz * dz, D = b * b - a * (ox * ox + oz * oz - R * R);
+    return a < 1e-9 || D < 0 ? null : [(-b - sqrt(D)) / a, (-b + sqrt(D)) / a];
+  };
+  const sIn = ox * ox + oz * oz < RO * RO, eIn = v[0] * v[0] + v[2] * v[2] < RO * RO, c0 = cross(RO);
+  if (sIn !== eIn) P.push(at(sIn ? c0[1] : c0[0]));
+  else if (!sIn) {
+    const c1 = cross(RO + 6), c = c1 && c1[0] > 0 && c1[1] < 1 ? c1 : c0 && c0[0] > 0 && c0[1] < 1 ? c0 : null;
+    if (c) P.push(at(c[0]), at(c[1]));
+  }
+  if (P.length === 1) P.push([ox + dx / 2, min((oy + v[1]) / 2 + min(hypot(dx, v[1] - oy, dz) * 0.12, 20), CEIL - 8), oz + dz / 2]);
+  P.push([v[0], v[1], v[2]]);
+  // centripetal Catmull-Rom through P (no loops or overshoot where the points bunch up), 48 samples a stretch
+  const n = P.length, Q = [P[0].map((c, j) => 2 * c - P[1][j]), ...P, P[n - 1].map((c, j) => 2 * c - P[n - 2][j])], M = 48;
+  FSN = (n - 1) * M + 1; FS = new Float64Array(FSN * 4);
+  const kn = (p, q) => max(sqrt(hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])), 1e-4);
+  for (let s = 0; s < n - 1; s++) {
+    const [p0, p1, p2, p3] = Q.slice(s, s + 4), t1 = kn(p0, p1), t2 = t1 + kn(p1, p2), t3 = t2 + kn(p2, p3);
+    for (let k = s ? 1 : 0; k <= M; k++) {
+      const t = t1 + (t2 - t1) * k / M, o = (s * M + k) * 4;
+      for (let j = 0; j < 3; j++) {
+        const A1 = ((t1 - t) * p0[j] + t * p1[j]) / t1, A2 = ((t2 - t) * p1[j] + (t - t1) * p2[j]) / (t2 - t1), A3 = ((t3 - t) * p2[j] + (t - t2) * p3[j]) / (t3 - t2);
+        const B1 = ((t2 - t) * A1 + t * A2) / t2, B2 = ((t3 - t) * A2 + (t - t1) * A3) / (t3 - t1);
+        FS[o + j] = ((t2 - t) * B1 + (t - t1) * B2) / (t2 - t1);
+      }
+      if (o) FS[o + 3] = FS[o - 1] + hypot(FS[o] - FS[o - 4], FS[o + 1] - FS[o - 3], FS[o + 2] - FS[o - 2]);
+    }
+  }
+  // the view starts on what it looked at (as far off as the piece) and comes round to the piece
+  const L = FS[FSN * 4 - 1], d = hypot(v[3] - ox, v[4] - oy, v[5] - oz), cp = cos(F[PIT]);
+  FL0[0] = ox + cp * sin(F[YAW]) * d; FL0[1] = oy + sin(F[PIT]) * d; FL0[2] = oz - cp * cos(F[YAW]) * d;
+  FL1[0] = v[3]; FL1[1] = v[4]; FL1[2] = v[5];
+  F[FT] = 0; F[FDUR] = min(max(1.2 + L / 100, 1.5), 4.5); flyI = i;
+  F[VX] = F[VY] = F[VZ] = 0; mdx = mdy = lkx = lky = l2x = l2y = 0;
+}
+// one step of the flight
+function flyStep(dt) {
+  let u = (F[FT] += dt) / F[FDUR]; if (u > 1) u = 1;
+  const s = u * u * (3 - 2 * u) * FS[FSN * 4 - 1];
+  let lo = 0, hi = FSN - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (FS[m * 4 + 3] <= s) lo = m; else hi = m; }
+  const o = lo * 4, w = FS[o + 7] > FS[o + 3] ? (s - FS[o + 3]) / (FS[o + 7] - FS[o + 3]) : 0;
+  let e = u / 0.8; e = e > 1 ? 1 : e * e * (3 - 2 * e);
+  const x = FS[o] + (FS[o + 4] - FS[o]) * w, y = FS[o + 1] + (FS[o + 5] - FS[o + 1]) * w, z = FS[o + 2] + (FS[o + 6] - FS[o + 2]) * w;
+  F[MX] = x - F[CX]; F[MY] = y - F[CY]; F[MZ] = z - F[CZ];
+  lookAt(x, y, z, FL0[0] + (FL1[0] - FL0[0]) * e, FL0[1] + (FL1[1] - FL0[1]) * e, FL0[2] + (FL1[2] - FL0[2]) * e);
+  if (u >= 1) flyEnd();
+}
+const flyEnd = () => { F[FDUR] = 0; flyI = -1; F[VX] = F[VY] = F[VZ] = 0; mdx = mdy = lkx = lky = l2x = l2y = 0; };
+// the name of what is under the crosshair (or the cursor), or of where the flight is going; the crosshair lights up on a piece
+const lab = $('t'), labT = lab.firstChild, xh = $('x');
+let labK = -2, mu = -1, mv = 0, hov = -1;
+function label() {
+  hov = menu || F[FDUR] ? -1 : document.pointerLockElement === canvas ? pickAt(0.5, 0.5) : mu >= 0 ? pickAt(mu, mv) : -1;
+  const i = F[FDUR] ? flyI : hov, k = i * 2 + (F[FDUR] ? 1 : 0);
+  if (k === labK) return;
+  labK = k; if (i >= 0) labT.textContent = EXT[i];
+  lab.className = i < 0 ? '' : F[FDUR] ? 'on' : 'on h'; xh.className = hov >= 0 ? 'on' : '';
+  canvas.style.cursor = hov >= 0 ? 'pointer' : '';
+}
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -432,10 +516,12 @@ function frame(now) {
     if (was !== pix + det) keep('museum', [LV, pix < top ? pix | 0 : '', det]); // nothing kept at full resolution
     dynN = dynT = dynG = dynGN = 0; resize();
   }
-  // the tank's clock: it stops while the camera is out of the water, and everything in the tank with it
-  if (!(F[AIR] > 0)) F[TIME] += dt;
   F[HT] += dt;
-  {
+  // the door opens as the camera comes within 30 m of it and closes behind it
+  { const o = hypot(F[CX] - DCX, F[CY] - OY - DOORH / 2, F[CZ] - DCZ) < 30 ? 1 : 0; F[DOOR] += (o - F[DOOR]) * (1 - exp(-dt * 2.2)); }
+  // flying to a piece: a key to walk, or holding a finger down, takes over again
+  if (F[FDUR] && (kf || kb || kl || kr || ku || kd || (tId >= 0 && now - tT0 > 300))) flyEnd();
+  if (F[FDUR]) { flyStep(dt); mdx = mdy = 0; } else {
     // touch: holding the finger away from where it went down keeps turning, like a joystick
     if (tId >= 0) {
       const tr = 4 / (innerWidth < innerHeight ? innerWidth : innerHeight); let jx = (tx - tx0) * tr, jy = (ty - ty0) * tr;
@@ -450,16 +536,25 @@ function frame(now) {
     const sp = ks || tN > 1 ? 26 : 7, k = 1 - exp(-dt * 4.5), mf = tId >= 0 ? 0.7 : kf - kb, mr = kr - kl, mu = ku - kd, cp = cos(pitch), sy = sin(yaw), cw = cos(yaw);
     const vx = F[VX] + ((sy * cp * mf + cw * mr) * sp - F[VX]) * k, vy = F[VY] + ((sin(pitch) * mf + mu) * sp - F[VY]) * k, vz = F[VZ] + ((-cw * cp * mf + sy * mr) * sp - F[VZ]) * k;
     let x = F[CX] + vx * dt, y = F[CY] + vy * dt, z = F[CZ] + vz * dt;
-    // the hall's walls, floor and ceiling, and the tank's stone plinth: stood on from above, slid along from the side.
-    // The glass lets the camera through, into the water and out; in the water the tank's floor stops it
+    // the hall's walls, floor and ceiling; the steps up to the door (walked up their slope); the tank's stone plinth:
+    // stood on from above, slid along from the side; the tank's floor. The glass stops the camera from either side, but
+    // in the doorway while the door is open, and over the rim
     x = clamp(x, 1.5 - HX, HX - 1.5); z = clamp(z, 1.5 - HZ, HZ - 1.5); y = clamp(y, FLR + 1.2, CEIL - 2);
-    const r2 = x * x + z * z, pl = PLR + CR;
-    if (r2 >= RO * RO && r2 < pl * pl && y < OY + 1) { if (F[CY] >= OY + 1) y = OY + 1; else { const s = pl / sqrt(r2); x *= s; z *= s; } }
-    else if (r2 < RO * RO && y < -52) y = -52;
+    const sa = x * cos(DOORA) + z * sin(DOORA), su = x * DTX + z * DTZ;
+    if (abs(su) < STEPW / 2 && sa > PLR - 1 && sa < PLR + STEPN + 1) y = max(y, max(OY - max(sa - PLR - CR, 0) / 2, FLR) + 1.2);
+    let r2 = x * x + z * z; const pl = PLR + CR;
+    if (r2 >= RO * RO && r2 < pl * pl && y < OY + 1.2) { if (F[CY] >= OY + 1.1) y = OY + 1.2; else { const s = pl / sqrt(r2); x *= s; z *= s; } }
+    else if (r2 < RO * RO && y < OY + 1.2) y = OY + 1.2;
+    r2 = x * x + z * z;
+    const r0 = hypot(F[CX], F[CZ]), r1 = sqrt(r2);
+    if (y < RIM + 0.4 + CR && (abs(r1 - RO) < CR || r0 < RO !== r1 < RO)) {
+      const door = F[DOOR] > 0.7 && y < OY + DOORH - CR && abs(x * DTX + z * DTZ) < DOORW / 2 - CR && x * DCX + z * DCZ > 0;
+      if (!door) { const s = (r0 < RO ? RO - CR : RO + CR) / r1; x *= s; z *= s; }
+    }
     F[YAW] = yaw; F[PIT] = pitch; F[VX] = vx; F[VY] = vy; F[VZ] = vz; F[MX] = x - F[CX]; F[MY] = y - F[CY]; F[MZ] = z - F[CZ];
     F[CX] = x; F[CY] = y; F[CZ] = z;
   }
-  render();
+  render(); label();
   if (hud) {
     hN++; if (dtr > hMax) hMax = dtr; if (dtr < hMin) hMin = dtr; if (dtr > hPer * 1.5) { hLate++; hTot++; }
     F[HUDT] += dtr / 1000;
@@ -476,7 +571,7 @@ const key = (e, v) => {
       if (e.code === 'KeyH') { hud = !hud; hTot = 0; hPer = 1e9; info.textContent = ''; }
       else if (e.code === 'KeyM') mute();
       else if (e.code === 'Escape') ui(true);
-      else if (e.code >= 'Digit1' && e.code <= 'Digit7') lookAt(...(e.code === 'Digit7' ? HALLV : POSES[e.code.charCodeAt(5) - 49]));
+      else if (e.code >= 'Digit1' && e.code <= 'Digit7') { flyEnd(); lookAt(...(e.code === 'Digit7' ? HALLV : POSES[e.code.charCodeAt(5) - 49])); }
     }
   }
 };
@@ -485,17 +580,30 @@ addEventListener('keydown', (e) => { if (menu && e.code !== 'KeyH' && e.code !==
 addEventListener('keyup', (e) => key(e, 0));
 const release = () => { kf = kb = kl = kr = ku = kd = ks = 0; tId = -1; tN = 0; };
 const capture = () => { sound(); const p = canvas.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(() => canvas.requestPointerLock()).catch(() => 0); };
-canvas.addEventListener('click', capture);
-addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } });
+// a click on a piece (at the crosshair while the mouse is captured, else under the cursor) flies there
+canvas.addEventListener('click', (e) => {
+  if (document.pointerLockElement === canvas) { if (hov >= 0) flyTo(hov); return; }
+  if (!menu) { const i = pickAt(e.clientX / innerWidth, e.clientY / innerHeight); if (i >= 0) flyTo(i); }
+  capture();
+});
+addEventListener('mousemove', (e) => {
+  if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } else { mu = e.clientX / innerWidth; mv = e.clientY / innerHeight; }
+});
+document.addEventListener('mouseleave', () => { mu = -1; });
 addEventListener('blur', release);
+// a quick tap (one finger, hardly moved) on a piece flies there
 const touch = (e) => {
-  e.preventDefault(); sound(); tN = e.touches.length;
+  e.preventDefault(); sound(); tN = e.touches.length; if (tN > 1) tTap = false;
+  if (!tN && tTap && performance.now() - tT0 < 350) { const i = pickAt(tU, tV); if (i >= 0) flyTo(i); }
   let f = null, first = false; for (let i = 0; i < tN; i++) if (e.touches[i].identifier === tId) f = e.touches[i];
   if (!f) { tId = -1; if (tN) { f = e.touches[0]; tId = f.identifier; first = true; } }
   if (f) {
     // the touch axes turn with the page when it lies on its side
     const x = rot.matches ? f.clientY : f.clientX, y = rot.matches ? -f.clientX : f.clientY, s = 1100 / min(innerWidth, innerHeight);
-    if (first) { tx0 = x; ty0 = y; } else { mdx += (x - tx) * s; mdy += (y - ty) * s; } // the view follows the finger at once
+    if (first) {
+      tx0 = x; ty0 = y; tT0 = performance.now(); tTap = tN === 1 && e.type === 'touchstart';
+      tU = rot.matches ? f.clientY / innerHeight : f.clientX / innerWidth; tV = rot.matches ? 1 - f.clientX / innerWidth : f.clientY / innerHeight;
+    } else { mdx += (x - tx) * s; mdy += (y - ty) * s; if (hypot(x - tx0, y - ty0) > 12) tTap = false; } // the view follows the finger at once
     tx = x; ty = y;
   }
 };

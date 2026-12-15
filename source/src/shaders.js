@@ -94,139 +94,33 @@ fn kar(c: vec3f) -> vec4f { let w = 1. / (1. + max(c.r, max(c.g, c.b))); return 
 }
 `;
 
-// animated water texture: r = caustic, ba = surface slope
-const W_WATER = W_FS + /*wgsl*/`
-@group(0) @binding(0) var<uniform> tm: vec4f;
-fn caus(uv: vec2f, t: f32) -> f32 {
-  let p = uv * 6.2831853;
-  var i = p; var c = 0.;
-  for (var n = 1; n <= 5; n++) {
-    let tt = t * (1. - 3.5 / f32(n));
-    i = p + vec2f(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
-    let s = sin(i.x + tt); let k = cos(i.y + tt);
-    c += abs(s * k) / (1.25 * sqrt(s * s + k * k) + 1e-4);
-  }
-  c = 1.17 - pow(c / 5., 1.4);
-  return pow(abs(c), 8.);
-}
-const WK = array<vec3f, 10>(vec3f(1., 2., 1.), vec3f(-2., 1., .9), vec3f(3., 1., .6), vec3f(1., -4., .5), vec3f(4., 3., .4),
-  vec3f(-3., 5., .32), vec3f(6., -2., .28), vec3f(5., 7., .2), vec3f(-8., 3., .18), vec3f(2., 11., .14));
-@fragment fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
-  let uv = fc.xy / ${WATER}.; let t = tm.x;
-  let c = caus(uv, t * .45 + 23.);
-  let wu = uv + .02 * vec2f(sin(6.2831853 * (uv.y * 2. + .1 * t)), cos(6.2831853 * (uv.x * 3. - .07 * t)));
-  var s = vec2f(0.);
-  for (var i = 0; i < 10; i++) {
-    let k = WK[i];
-    s += k.xy * k.z * cos(dot(k.xy, wu) * 6.2831853 + t * (.5 + .35 * sqrt(length(k.xy))) * select(-1., 1., (i & 1) == 0) + f32(i) * 1.7);
-  }
-  return vec4f(c, c, s * .06);
-}
-`;
-
 // ---------------------------------------------------------------- shared scene code
 const S_G = /*wgsl*/`
 struct G { vp: mat4x4f, sm: mat4x4f, cam: vec4f, right: vec4f, up: vec4f, fwd: vec4f, sun: vec4f, res: vec4f, mis: vec4f, ext: vec4f };
-const SIG = vec3f(.058, .0235, .0195);
-const KD = vec3f(.056, .0245, .0170);
-const WCOL = vec3f(.16, .58, .90);
-const KDZ = vec3f(.034, .023, .018);
-const PCOL = vec3f(.58, .66, .98);
 const SUNC = vec3f(1.7, 1.6, 1.45);
 const TAU = 6.2831853;
-const LOW = ${LV > 1};
 fn sat(x: f32) -> f32 { return clamp(x, 0., 1.); }
 fn ss(a: f32, b: f32, x: f32) -> f32 { let t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(.06711056, .00583715)))); }
 fn hs(x: f32) -> f32 { return fract(sin(x * 127.1) * 43758.5453); }
-fn kd(z: f32) -> vec3f { return mix(KD, KDZ, z); }
-fn sg(z: f32) -> vec3f { return mix(SIG, vec3f(.034, .026, .022), z); }
 fn fin(c: vec3f) -> vec4f { return vec4f(min(max(c, vec3f(0.)), vec3f(40.)), 1.); }
-const KDF = vec3f(.043, .045, .042);
-fn fogIn(ro: vec3f, rd: vec3f, d: f32, z: f32, sun: vec3f) -> vec3f {
-  let k = mix(KD, KDF, z);
-  let a = sg(z) - k * rd.y;
-  let I = (1. - exp(-a * d)) / a;
-  let mu = max(dot(rd, sun), 0.);
-  let m2 = mu * mu;
-  return mix(WCOL, PCOL, z) * sg(z) * exp(k * ro.y) * I * (1.22 + .3 * m2 * m2);
-}
-// the tank's water: up to the glass (radius RW; the rock is cut a little inside it, at RT), between the bottom of
-// the world (TB) and the surface (y = 0). The camera is in it, in the water's light, exactly when it is inside these
-const RW = f32(${RO}); const TB = f32(${OY});
-// the stretch [x, y] of the ray ro + rd t, 0 <= t <= tm, that is in the water
-fn wseg(ro: vec3f, rd: vec3f, tm: f32) -> vec2f {
-  let iy = 1. / select(rd.y - 1e-9, rd.y + 1e-9, rd.y >= 0.);
-  let y0 = -ro.y * iy; let y1 = (TB - ro.y) * iy;
-  var a = max(0., min(y0, y1)); var b = min(tm, max(y0, y1));
-  let A = dot(rd.xz, rd.xz); let B = dot(ro.xz, rd.xz); let C = dot(ro.xz, ro.xz) - RW * RW; let D = B * B - A * C;
-  if (D < 0. || A < 1e-9) { if (C > 0.) { b = a; } } else { let s = sqrt(D); a = max(a, (-B - s) / A); b = min(b, (-B + s) / A); }
-  return vec2f(a, max(a, b));
-}
+// the tank's floor (the water, now drained, stood from it up to y = 0)
+const TB = f32(${OY});
 `;
 
 const S_B = S_G + /*wgsl*/`
 @group(0) @binding(0) var<uniform> g: G;
 @group(0) @binding(1) var sR: sampler;
-@group(0) @binding(2) var sC: sampler;
-@group(0) @binding(3) var sS: sampler_comparison;
-@group(0) @binding(4) var tSh: texture_depth_2d;
-@group(0) @binding(5) var tW: texture_2d<f32>;
 @group(0) @binding(6) var tD: texture_2d<f32>;
-@group(0) @binding(7) var tV: texture_3d<f32>;
-@group(0) @binding(8) var tM: texture_2d<f32>;
-fn shUV(p: vec3f) -> vec3f { let s = g.sm * vec4f(p, 1.); return vec3f(s.x * .5 + .5, .5 - s.y * .5, s.z - .0007); }
-fn shadow1(p: vec3f) -> f32 { let s = shUV(p); return textureSampleCompareLevel(tSh, sS, s.xy, s.z); }
-fn shadow4(p: vec3f) -> f32 {
-  let s = shUV(p); let e = 1.8 / ${SHADOW}.;
-  return (textureSampleCompareLevel(tSh, sS, s.xy + vec2f(-e, -e), s.z) + textureSampleCompareLevel(tSh, sS, s.xy + vec2f(e, -e), s.z)
-        + textureSampleCompareLevel(tSh, sS, s.xy + vec2f(-e, e), s.z) + textureSampleCompareLevel(tSh, sS, s.xy + vec2f(e, e), s.z)) * .25;
-}
-fn shadow9(p: vec3f) -> f32 {
-  if (LOW) { return shadow1(p); }
-  let s = shUV(p); let e = 2.1 / ${SHADOW}.; var a = 0.;
-  for (var x = -1; x <= 1; x++) { for (var y = -1; y <= 1; y++) { a += textureSampleCompareLevel(tSh, sS, s.xy + vec2f(f32(x), f32(y)) * e, s.z); } }
-  return a / 9.;
-}
-fn cuv(p: vec3f) -> vec2f { return p.xz - g.sun.xz * (p.y / g.sun.y); }
-fn caus(p: vec3f, d: f32) -> vec3f {
-  let q = cuv(p);
-  let o = vec2f(.004, .0025);
-  let a = vec3f(textureSample(tW, sR, q / 3.3 + o).r, textureSample(tW, sR, q / 3.3).r, textureSample(tW, sR, q / 3.3 - o).r);
-  let b = textureSample(tW, sR, q.yx / 6.9 + .37).r;
-  let c = min(pow(a, vec3f(2.3)) * 5. * (.45 + b * 1.3), vec3f(4.));
-  return mix(c, vec3f(.33), ss(35., 100., d));
-}
-fn caus2(p: vec3f, d: f32) -> f32 {
-  let q = cuv(p);
-  let c = min(pow(textureSample(tW, sR, q / 4.1).r, 1.4) * 2.6 * (.45 + textureSample(tW, sR, q.yx / 6.9 + .37).r * 1.3), 2.6);
-  return mix(c, .33, ss(35., 100., d));
-}
-fn sunE(y: f32, z: f32) -> vec3f { return SUNC * exp(kd(z) * (min(y, 0.) / g.sun.y)) * (.5 + .5 * sat(-y / 30.)); }
-fn vol(p: vec3f) -> vec4f { return textureSampleLevel(tV, sC, (p - vec3f(-192., -56., -192.)) / vec3f(384., 60., 384.), 0.); }
-fn amb(p: vec3f, n: vec3f, sky: f32, z: f32) -> vec3f {
-  let up = n.y * .5 + .5;
-  return mix(vec3f(.22, .60, .80), vec3f(.34, .56, .82), z) * exp(kd(z) * min(p.y, 0.) * 1.2) * (.3 + .7 * sky) * (.24 + .76 * up * up) * 1.3 * (.55 + .45 * sat(-p.y / 30.)) + vec3f(.003, .010, .016);
-}
-fn zone(p: vec3f) -> f32 { return mix(g.sun.w, textureSampleLevel(tM, sC, p.xz / 384. + .5, 0.).b, .2); }
-fn side(p: vec3f, n: vec3f, open: f32, z: f32) -> vec3f { return mix(WCOL, PCOL, z) * exp(kd(z) * min(p.y, 0.)) * open * (1. - abs(n.y)) * .7; }
-// Only the stretch of the ray that is in the tank's water counts (none of it, seen from outside the glass), with the
-// skylight at most 150 m along it; the hall's air adds a faint haze
+// the hall's air: a faint haze with distance
 const HAZE = vec3f(.026, .03, .036);
-fn fog(c: vec3f, wp: vec3f, z: f32) -> vec3f {
-  let v = wp - g.cam.xyz; let d = length(v); let rd = v / d;
-  let s = wseg(g.cam.xyz, rd, d); let l = s.y - s.x; let ro = g.cam.xyz + rd * s.x;
-  let w = c * exp(-sg(z) * l) * ss(230., 185., l) + fogIn(ro, rd, l, z, g.sun.xyz) * (.58 + .42 * vol(ro + rd * min(l, 150.)).g);
-  return mix(w, HAZE, 1. - exp((l - d) * 6e-4));
-}
-// sharp caustics with no derivatives (for code that may run in non-uniform control flow)
-fn causL(p: vec3f) -> f32 { let q = cuv(p); return min(pow(textureSampleLevel(tW, sR, q / 3.3, 0.).r, 2.3) * 5. * (.45 + textureSampleLevel(tW, sR, q.yx / 6.9 + .37, 0.).r * 1.3), 4.); }
+fn fog(c: vec3f, wp: vec3f) -> vec3f { return mix(c, HAZE, 1. - exp(-length(wp - g.cam.xyz) * 6e-4)); }
 fn qrot(q: vec4f, v: vec3f) -> vec3f { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 `;
 
 // ---------------------------------------------------------------- the hall round the tank (analytic: boxes, cylinders, a disc)
-// The tank stands on its plinth in an empty hall with a polished floor, lit by a round skylight over the tank (the sun
-// that lights the water comes in through it), a row of museum lamps along the walls and the tank's own glow.
+// The tank stands drained on its plinth in an empty hall with a polished floor, lit by a round skylight over the tank (the
+// sun comes in through it) and a row of museum lamps along the walls. A doorway in its glass leads in.
 const S_R = /*wgsl*/`
 const RO = f32(${RO}); const RIM = f32(${RIM}); const PLR = f32(${PLR}); const FLR = f32(${FLR}); const CEIL = f32(${CEIL}); const HALL = vec2f(${HX}, ${HZ});
 // the skylight: radius OCR, centred straight up the sun's rays from the middle of the water, so they all come through it
@@ -241,6 +135,14 @@ fn pal(h: f32) -> vec3f { return .5 + .5 * cos(TAU * (h + vec3f(0., .33, .67)));
 const XHUE = array<f32, ${XHUE.length + X017.length}>(${[...XHUE, ...X017.map((x) => x.hue)].map((h) => h.toFixed(3)).join(',')});
 fn caseCol(k: u32) -> vec3f { let z = u32(CASES[k].z); if (z < 5u) { return ECOL[z]; } return pal(XHUE[z - 5u]) * .6; }
 const CPW = f32(${CPW}); const CPH = f32(${CPH}); const CGW = f32(${CGW}); const CGH = f32(${CGH}); const LAMP = vec3f(1., .9, .76);
+// the doorway in the tank's glass, DW wide and DH high from the tank's floor, facing DOORA (DOORN); inDoor: p is in
+// the gap left in the glass for it
+const DW = f32(${DOORW}); const DH = f32(${DOORH}); const DOORN = vec2f(${cos(DOORA).toFixed(6)}, ${sin(DOORA).toFixed(6)});
+fn inDoor(p: vec3f) -> bool { return dot(p.xz, DOORN) > 0. && abs(dot(p.xz, vec2f(-DOORN.y, DOORN.x))) < DW * .5 + .3 && p.y < TB + DH + .4; }
+// walk017's pieces on the tank's floor: x, z, scale, the way their plaque faces (TXE: which walk each is)
+const NTX = ${TANKX.length}u;
+const TXC = array<vec4f, ${TANKX.length}>(${TANKX.map((t) => `vec4f(${t.slice(1).map((v) => v.toFixed(4)).join(',')})`).join(',')});
+const TXE = array<u32, ${TANKX.length}>(${TANKX.map((t) => t[0] + 'u').join(',')});
 // the corners of a quad's two triangles
 const HQ = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), vec2f(-1., -1.), vec2f(1., 1.), vec2f(-1., 1.));
 // the case nearest p: of the nearest in each ring (by angle) and the nearest in the row of solids at p's end of the hall
@@ -288,27 +190,47 @@ fn tankHit(ro: vec3f, rd: vec3f) -> vec2f {
   }
   return h;
 }
-// the tank seen from the hall (in reflections): its glowing water, or its dark frame and plinth
+// where a ray first meets the tank's floor, inside the glass (1e9: it does not)
+fn tankFloorHit(ro: vec3f, rd: vec3f) -> f32 {
+  let t = (TB - ro.y) / min(rd.y, -1e-6); let q = ro.xz + rd.xz * t;
+  return select(1e9, t, rd.y < 0. && t > 0. && dot(q, q) < RO * RO);
+}
+// the tank's floor, drained: pale stone slabs in rings round the middle, the last 30 m towards the glass stained where
+// the water dried, and darker round the foot of each piece on it; w: the size of a pixel there
+fn tankFloorCol(p: vec3f, w: f32) -> vec3f {
+  let r = length(p.xz); let ri = floor(r / 8.); let ns = max(round(TAU * (ri + .5)), 1.);
+  let a = fract(atan2(p.z, p.x) / TAU + 1.) * ns;
+  let jr = (.5 - abs(fract(r / 8.) - .5)) * 8.; let ja = (.5 - abs(fract(a) - .5)) * TAU * r / ns;
+  let jo = 1. - ss(.03, .04 + w * 1.5, min(jr, ja));
+  let mt = textureSampleLevel(tD, sR, p.xz * .021, clamp(log2(w * 21.5), 0., 10.)).a;
+  var alb = vec3f(.31, .3, .28) * (.85 + .3 * hs(ri * 7.1 + floor(a) * 13.7)) * (.75 + .5 * mt) * (1. - .45 * jo);
+  alb *= 1. - .28 * ss(RO - 30., RO - 2., r) * (.5 + .5 * ss(.35, .65, mt));
+  var ao = 1.;
+  for (var k = 0u; k < NTX; k++) { let c = TXC[k]; ao *= 1. - .55 * exp(-max(distance(p.xz, c.xy) - 2. * c.z, 0.) / (.4 * c.z)); }
+  return alb * hallLight(p, vec3f(0., 1., 0.)) * ao;
+}
+// the tank seen from the hall (in reflections): its dark frame and plinth, or through its glass the floor inside or the
+// hall beyond
 fn tankLook(p: vec3f, rd: vec3f, glass: f32) -> vec3f {
   if (glass < .5 || p.y < TB + 2.5 || p.y > RIM - 1.6) { return vec3f(.01); }
-  if (p.y > 0.) { return HAZE; }
-  return fogIn(p, normalize(vec3f(rd.x, -.15, rd.z)), 160., 0., g.sun.xyz) * (.58 + .42 * vol(p).g);
+  let f = tankFloorHit(p, rd); let hh = hallHit(p, rd);
+  if (f < hh.x) { return tankFloorCol(p + rd * f, 2.) * .92; }
+  return hallCol(p + rd * hh.x, hh.yzw, rd, 2.) * .92;
 }
-// light falling on the hall and the tank's frame at p (normal n), but for the lamps
+// light falling on the hall, the tank and what is in it at p (normal n), but for the lamps
 fn hallLight(p: vec3f, n: vec3f) -> vec3f {
   let oc = ocC();
-  // daylight from the skylight, a disc overhead (near its foot, the tank is in the way of most of it)
+  // daylight from the skylight, a disc overhead (near its foot, the tank's plinth is in the way of most of it, its glass
+  // of a little)
   let v = vec3f(oc.x, CEIL, oc.y) - p; let d2 = dot(v, v); let d = sqrt(d2);
-  var E = vec3f(1., 1.12, 1.3) * OCR * OCR * max(v.y / d, 0.) * sat(dot(n, v) / d * .75 + .25) / (d2 + OCR * OCR) * select(1., .3, tankHit(p, v / d).x < d) + vec3f(.1, .105, .11);
-  // the water's glow, by how much of the view it fills (up and down, times side to side)
-  let rr = max(length(p.xz), 1.); let s = max(rr - RO, .5);
-  let tc = normalize(vec3f(-p.x / rr * s, -26. - p.y, -p.z / rr * s));
-  E += vec3f(.04, .26, .46) * (atan2(-p.y, s) - atan2(TB - p.y, s)) * asin(min(RO / (RO + s), 1.)) * .2026 * sat(dot(n, tc) * .7 + .3);
-  // sunlight: from the skylight, or down through the water and out through the glass, blue-green with caustics
-  let th = tankHit(p, g.sun.xyz); let hy = p.y + g.sun.y * th.x; let sw = wseg(p, g.sun.xyz, 1e4);
-  var sun = (1. - ss(OCR - 4., OCR + 4., distance(p.xz + g.sun.xz * ((CEIL - p.y) / g.sun.y), oc))) * select(1., 0., th.x < 1e9 && (th.y < .5 || hy < TB + 2.6 || hy > RIM - 1.6));
-  if (sw.y > sw.x) { sun *= causL(p) * .35; }
-  return E + SUNC * .55 * exp(-SIG * (sw.y - sw.x)) * sun * sat(dot(n, g.sun.xyz));
+  let tk = tankHit(p, v / d); let hk = p.y + v.y / d * tk.x;
+  let E = vec3f(1., 1.12, 1.3) * OCR * OCR * max(v.y / d, 0.) * sat(dot(n, v) / d * .75 + .25) / (d2 + OCR * OCR)
+    * select(1., select(.85, .3, tk.y < .5 || hk < TB + 2.6 || hk > RIM - 1.6), tk.x < d) + vec3f(.1, .105, .11);
+  // sunlight from the skylight: through the tank's glass, not its frame or plinth
+  let th = tankHit(p, g.sun.xyz); let hy = p.y + g.sun.y * th.x;
+  let sun = (1. - ss(OCR - 4., OCR + 4., distance(p.xz + g.sun.xz * ((CEIL - p.y) / g.sun.y), oc)))
+    * select(1., select(.85, 0., th.y < .5 || hy < TB + 2.6 || hy > RIM - 1.6), th.x < 1e9);
+  return E + SUNC * .42 * sun * sat(dot(n, g.sun.xyz));
 }
 // museum lamps along the walls (u along the wall, h over the floor), each lighting an empty patch of wall where a
 // picture once hung: x light, y 1 inside its unfaded outline
@@ -348,9 +270,10 @@ fn hallCol(p: vec3f, n: vec3f, rd: vec3f, w: f32) -> vec3f {
   let ao = (1. - .45 * exp(-h / 4.)) * (1. - .3 * exp(-(CEIL - p.y) / 8.)) * (1. - .35 * exp(-o / 6.)) * (1. - .5 * exp(-(abs(abs(u) - 15.) + max(h - 42., 0.)) / 1.5));
   return alb * (hallLight(p, n) * ao + vec3f(1., .86, .68) * lm.x * .7);
 }
-// what is seen along a ray through the hall's air (from the water's surface, the glass, the floor)
+// what is seen along a ray through the hall's air (from the glass, the floors, what is on show)
 fn roomTrace(ro: vec3f, rd: vec3f) -> vec3f {
-  let th = tankHit(ro, rd); let hh = hallHit(ro, rd);
+  let th = tankHit(ro, rd); let hh = hallHit(ro, rd); let f = tankFloorHit(ro, rd);
+  if (f < min(th.x, hh.x)) { return tankFloorCol(ro + rd * f, 2.); }
   if (th.x < hh.x) { return tankLook(ro + rd * th.x, rd, th.y); }
   return hallCol(ro + rd * hh.x, hh.yzw, rd, 2.);
 }
@@ -359,16 +282,14 @@ fn roomTrace(ro: vec3f, rd: vec3f) -> vec3f {
 // ---------------------------------------------------------------- Platonic solids: dark glassy stone with glowing edges
 // instance: a = position + size, b = resting orientation, c = kind (0 tetrahedron .. 4 icosahedron), seed, bob height,
 // spin (rad/s). Vertex n.w is 1 on a face's edges and falls with distance from them (1 - d / 0.5, see meshPlato).
+// They bob and turn in their cases by the hall's clock
 const W_POLY = S_B + S_R + /*wgsl*/`
 struct VI { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) a: vec4f, @location(3) b: vec4f, @location(4) c: vec4f };
 struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n: vec3f, @location(2) op: vec3f, @location(3) e: f32,
   @location(4) @interpolate(flat) col: vec3f, @location(5) @interpolate(flat) sd: f32 };
 fn qax(a: vec3f, r: f32) -> vec4f { return vec4f(a * sin(r * .5), cos(r * .5)); }
-// in the water by the tank's clock, on show in the hall by the hall's
-@vertex fn vs(i: VI) -> VO { return place(i, g.cam.w); }
-@vertex fn vsShow(i: VI) -> VO { return place(i, g.ext.x); }
-fn place(i: VI, t: f32) -> VO {
-  var o: VO;
+@vertex fn vsShow(i: VI) -> VO {
+  var o: VO; let t = g.ext.x;
   let s = i.c.y; let ph = s * 61.; let w = .42 + .3 * hs(s + .5);
   // it rises and sinks slowly with a faster swell on top, rocking as it turns at the top and bottom of each swing,
   // and drifts a little sideways; all of it slowly tumbling about its own axis
@@ -380,28 +301,6 @@ fn place(i: VI, t: f32) -> VO {
   o.cp = g.vp * vec4f(w0, 1.); o.wp = w0; o.n = qrot(qr, qrot(i.b, qrot(qs, i.n.xyz)));
   o.op = i.p; o.e = i.n.w; o.col = ECOL[i32(i.c.x + .5)]; o.sd = s;
   return o;
-}
-@fragment fn fs(i: VO, @builtin(front_facing) ff: bool) -> @location(0) vec4f {
-  let n = normalize(i.n) * select(-1., 1., ff);
-  let V = normalize(g.cam.xyz - i.wp); let L = g.sun.xyz; let dist = length(i.wp - g.cam.xyz);
-  let z = zone(i.wp); let vv = vol(i.wp);
-  let E = sunE(i.wp.y, z) * shadow4(i.wp + n * .3);
-  let ca = caus(i.wp, dist);
-  let tx = textureSample(tD, sR, i.op.xy * .6 + i.op.z * .35 + i.sd * 7.);
-  let ndv = sat(dot(n, V)); let ndl = sat(dot(n, L));
-  // polished near-black stone with faint smoky veins
-  let alb = mix(vec3f(.016, .02, .028), vec3f(.05, .06, .08), ss(.45, .75, tx.a));
-  var c = alb * (E * ndl * (.3 + ca) + amb(i.wp, n, vv.g, z));
-  // mirror-like faces: the water around them, with a thin-film sheen at grazing angles
-  let R = reflect(-V, n);
-  let env = amb(i.wp, R, vv.g, z) + side(i.wp, R, 1., z);
-  let fr = .05 + .95 * pow(1. - ndv, 5.);
-  let ir = .5 + .5 * cos(TAU * (vec3f(0., .33, .67) + ndv * 1.4 + i.sd * 3. + tx.b * .6));
-  c += env * fr * (.5 + ir);
-  c += E * (.25 + ca) * pow(sat(dot(n, normalize(V + L))), 120.) * 3.;
-  // the water takes the colour out of light with distance (red first): give part of it back, so the glow keeps its hue
-  c += glow(i, g.cam.w, ndv) * exp(sg(z) * clamp(dist - g.mis.w, 0., 45.) * .55);
-  return fin(fog(c, i.wp, z));
 }
 // glowing edges, an engraved line inset on each face, and a faint glow between them; a light pulse sweeps across.
 // And a dim light inside, seen best straight through a face
@@ -426,23 +325,25 @@ fn glow(i: VO, t: f32, ndv: f32) -> vec3f {
   let fr = .05 + .95 * pow(1. - ndv, 5.);
   let ir = .5 + .5 * cos(TAU * (vec3f(0., .33, .67) + ndv * 1.4 + i.sd * 3. + tx.b * .6));
   c += roomTrace(i.wp, R) * fr * (.5 + ir) + LAMP * pow(sat(dot(n, normalize(V + Lv))), 120.) * 6.;
-  return fin(fog(c + gl, i.wp, 0.));
+  return fin(fog(c + gl, i.wp));
 }
 `;
 
 // ---------------------------------------------------------------- the walks on show (walks.js)
-// instance: a = the case's middle + spin (rad/s), b = phase, bob, mode, sway. Vertex: n.w is aux (> 0 glowing, -1 dark mirror
-// stone, -0.5 porcelain, -0.25 stone with glowing contours of u), uh = u along the walk and hue
+// instance: a = the case's middle + spin (rad/s), b = phase, bob, mode, sway, c = scale, 1 for a piece on the tank's floor
+// (made large, lit by the skylight and its own glow rather than a case's lamp). Vertex: n.w is aux (> 0 glowing, -1 dark
+// mirror stone, -0.5 porcelain, -0.25 stone with glowing contours of u), uh = u along the walk and hue
 const W_WALK = S_B + S_R + /*wgsl*/`
-struct VI { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) uh: vec2f, @location(3) a: vec4f, @location(4) b: vec4f };
+struct VI { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) uh: vec2f, @location(3) a: vec4f, @location(4) b: vec4f, @location(5) c: vec4f };
 struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n: vec3f, @location(2) uh: vec2f, @location(3) m: f32,
-  @location(4) ly: f32, @location(5) @interpolate(flat) md: f32 };
+  @location(4) ly: f32, @location(5) @interpolate(flat) md: f32, @location(6) @interpolate(flat) tk: vec4f };
 // each piece turns slowly on its own, by the hall's clock; the flat ones only sway, their faces towards the tank
 @vertex fn vs(i: VI) -> VO {
   var o: VO; let t = g.ext.x; let an = select(t * i.a.w, .55 * sin(t * i.a.w * 2.), i.b.w > .5) + i.b.x; let c = cos(an); let s = sin(an);
-  let w = i.a.xyz + vec3f(c * i.p.x + s * i.p.z, i.p.y + i.b.y * sin(t * .4 + i.b.x * 3.), c * i.p.z - s * i.p.x);
+  let p = i.p * i.c.x;
+  let w = i.a.xyz + vec3f(c * p.x + s * p.z, p.y + i.b.y * sin(t * .4 + i.b.x * 3.), c * p.z - s * p.x);
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = vec3f(c * i.n.x + s * i.n.z, i.n.y, c * i.n.z - s * i.n.x);
-  o.uh = i.uh; o.m = i.n.w; o.ly = i.p.y; o.md = i.b.z;
+  o.uh = i.uh; o.m = i.n.w; o.ly = i.p.y; o.md = i.b.z; o.tk = vec4f(i.a.xyz, select(0., i.c.x, i.c.y > .5));
   return o;
 }
 @fragment fn fs(i: VO, @builtin(front_facing) ff: bool) -> @location(0) vec4f {
@@ -454,82 +355,59 @@ struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n
   var on = .55 + 2.4 * pow(1. - fract(i.uh.x * 2. - t * .09), 14.);
   if (i.md > .5 && i.md < 1.5) { on = select(.2, 1.4, i.ly < 2.8 * sin(t * .13)); }
   if (i.md > 1.5) { let lv = fract(t * .03) * 1.25 - .1; on = select(.35, 1.1 + 2.5 * exp((i.uh.x - lv) * 30.), i.uh.x <= lv); }
-  if (i.m > .02) { return fin(fog(col * i.m * on * (1. + .5 * pow(1. - ndv, 2.)), i.wp, 0.)); }
-  let k = caseAt(i.wp.xz); let C = CASES[k]; let Lv = normalize(vec3f(C.x, FLR + CPH + CGH - .3, C.y) - i.wp);
+  if (i.m > .02) { return fin(fog(col * i.m * on * (1. + .5 * pow(1. - ndv, 2.)), i.wp)); }
+  // in a case: its lamp, and the glow of the piece's colour round its middle; on the tank's floor: the sun, and the
+  // same glow as far out as the piece is large
+  var E = hallLight(i.wp, n); var Lv = g.sun.xyz; var lc = SUNC * .4;
+  if (i.tk.w > 0.) {
+    let s = i.tk.xyz - i.wp; let e2 = dot(s, s); let k2 = i.tk.w * i.tk.w;
+    E += col * 1.8 * sat(dot(n, s) * inverseSqrt(e2) * .6 + .4) * k2 / (e2 + k2);
+  } else {
+    let k = caseAt(i.wp.xz); let C = CASES[k]; Lv = normalize(vec3f(C.x, FLR + CPH + CGH - .3, C.y) - i.wp); E += caseLight(i.wp, n, k); lc = LAMP;
+  }
   let pale = i.m < -.4 && i.m > -.75;
   let alb = select(vec3f(.016, .02, .028), vec3f(.55, .53, .5), pale);
-  var c = alb * (hallLight(i.wp, n) + caseLight(i.wp, n, k));
+  var c = alb * E;
   let fr = select(.05 + .95 * pow(1. - ndv, 5.), .02 + .2 * pow(1. - ndv, 5.), pale);
-  c += roomTrace(i.wp, reflect(-V, n)) * fr + LAMP * pow(sat(dot(n, normalize(V + Lv))), select(120., 24., pale)) * select(6., .5, pale);
+  c += roomTrace(i.wp, reflect(-V, n)) * fr + lc * pow(sat(dot(n, normalize(V + Lv))), select(120., 24., pale)) * select(6., .5, pale);
   // contour lines of u, glowing
   if (i.m > -.4) { let d = abs(fract(lx + .5) - .5); c += col * (1. - ss(0., aw * 1.5 + .01, d)) * on * .8; }
-  return fin(fog(c, i.wp, 0.));
+  return fin(fog(c, i.wp));
 }
 `;
 
-// the plaques on the walks' pedestals, on the face towards the tank: text from walks.js's plaqueAtlas (PLQC x PLQR plaques)
+// the plaques on the walks' pedestals, on the face towards the tank (one for each of the first NWC cases), then those on
+// the steles of the pieces in the tank: text from walks.js's plaqueAtlas (PLQC x PLQR plaques)
 const W_PLAQUE = S_B + S_R + /*wgsl*/`
 @group(1) @binding(0) var tP: texture_2d<f32>;
 struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) uv: vec2f, @location(2) @interpolate(flat) n: vec3f,
   @location(3) @interpolate(flat) k: u32 };
+const NWC = ${N1 + N2}u;
 @vertex fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) e: u32) -> VO {
-  var o: VO; let C = CASES[e];
-  let ax = abs(C.x) > abs(C.y) - .5; let n = select(vec3f(0., 0., -sign(C.y)), vec3f(-sign(C.x), 0., 0.), ax);
+  var o: VO; var n: vec3f; var mid: vec3f; var cell = e;
+  if (e < NWC) {
+    let C = CASES[e]; let ax = abs(C.x) > abs(C.y) - .5; n = select(vec3f(0., 0., -sign(C.y)), vec3f(-sign(C.x), 0., 0.), ax);
+    mid = vec3f(C.x, FLR + 3.4, C.y) + n * (CPW + .015);
+  } else {
+    let T = TXC[e - NWC]; n = vec3f(cos(T.w), 0., sin(T.w)); cell = TXE[e - NWC];
+    mid = vec3f(T.x, TB + 3.2, T.y) + n * (2.45 * T.z + 3.2 + .465);
+  }
   let tg = vec3f(n.z, 0., -n.x);
   let q = HQ[v];
-  let w = vec3f(C.x, FLR + 3.4, C.y) + n * (CPW + .015) + tg * q.x * 1.6 + vec3f(0., q.y * .6, 0.);
+  let w = mid + tg * q.x * 1.6 + vec3f(0., q.y * .6, 0.);
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = n; o.k = e;
-  o.uv = (vec2f(f32(e % ${PLQC}u), f32(e / ${PLQC}u)) + vec2f(q.x, -q.y) * .5 + .5) / vec2f(${PLQC}., ${PLQR}.);
+  o.uv = (vec2f(f32(cell % ${PLQC}u), f32(cell / ${PLQC}u)) + vec2f(q.x, -q.y) * .5 + .5) / vec2f(${PLQC}., ${PLQR}.);
   return o;
 }
 // dark bronze, the letters in pale gold, lit by the hall and the case's lamp, with a little light of their own
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let a = textureSample(tP, sR, i.uv).r;
-  let V = normalize(g.cam.xyz - i.wp); let L = hallLight(i.wp, i.n) + caseLight(i.wp, i.n, i.k);
+  let V = normalize(g.cam.xyz - i.wp); var L = hallLight(i.wp, i.n);
+  if (i.k < NWC) { L += caseLight(i.wp, i.n, i.k); }
   let ink = vec3f(.95, .84, .6);
   var c = mix(vec3f(.03, .026, .022), ink * .8, a) * L + ink * a * .05;
   c += roomTrace(i.wp, reflect(-V, i.n)) * (.04 + .3 * pow(1. - sat(dot(V, i.n)), 5.)) * (1. - a);
-  return fin(fog(c, i.wp, 0.));
-}
-`;
-
-// ---------------------------------------------------------------- water surface
-const W_SURF = S_B + S_R + /*wgsl*/`
-struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f };
-// a 96-gon round the water, its corners on the glass
-@vertex fn vs(@builtin(vertex_index) i: u32) -> VO {
-  var o: VO;
-  let k = i % 3u; let a = f32(i / 3u + u32(k == 2u)) * TAU / 96.;
-  let r = select(RW, 0., k == 0u);
-  o.wp = vec3f(cos(a) * r, 0., sin(a) * r);
-  o.cp = g.vp * vec4f(o.wp, 1.);
-  return o;
-}
-fn waves(p: vec3f, d: f32) -> vec2f {
-  return (textureSample(tW, sR, p.xz / 13.).ba + textureSample(tW, sR, p.zx / 4.7 + .2).ba * .7 + textureSample(tW, sR, p.xz / 37. + .6).ba * .8) * ss(260., 60., d);
-}
-// from below: Snell's window onto the hall above (the skylight in the middle), the water mirrored all round it
-@fragment fn fs(i: VO) -> @location(0) vec4f {
-  let v = i.wp - g.cam.xyz; let d = length(v); let V = v / d;
-  let s = waves(i.wp, d);
-  let n = normalize(vec3f(-s.x * .8, -1., -s.y * .8));
-  let ci = sat(dot(V, -n));
-  let k = 1. - 1.769 * (1. - ci * ci);
-  let win = ss(0., .22, k);
-  let rr = select(vec3f(0., 1., 0.), refract(V, n, 1.33), k > 0.);
-  let fr = pow(1. - sqrt(max(k, 0.)), 5.);
-  let sky = roomTrace(i.wp, rr) * clamp(1. + 3.8 * (s.x * .6 - s.y * .8), .25, 3.) * (1. - fr);
-  let z = zone(i.wp);
-  let refl = fogIn(i.wp, reflect(V, n), 300., z, g.sun.xyz) * 1.15;
-  return fin(fog(mix(refl, sky, win), i.wp, z));
-}
-// from above: the hall mirrored in it (blended over the water seen through it)
-@fragment fn fsA(i: VO) -> @location(0) vec4f {
-  let v = i.wp - g.cam.xyz; let d = length(v); let V = v / d;
-  let s = waves(i.wp, d);
-  let n = normalize(vec3f(s.x * .8, 1., s.y * .8));
-  let F = .02 + .98 * pow(1. - sat(-dot(V, n)), 5.);
-  return vec4f(min(fog(roomTrace(i.wp, reflect(V, n)), i.wp, 0.) * F, vec3f(40.)), F);
+  return fin(fog(c, i.wp));
 }
 `;
 
@@ -554,27 +432,33 @@ struct HO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) @
     let tx = textureSampleLevel(tD, sR, i.wp.xz * .09, clamp(log2(w * 92.), 0., 10.)).rg - .5;
     c += roomTrace(i.wp, reflect(V, normalize(vec3f(tx.x * .05, 1., tx.y * .05)))) * (.02 + .2 * pow(1. - sat(-V.y), 5.));
   }
-  return fin(fog(c, i.wp, 0.));
+  return fin(fog(c, i.wp));
 }
-// the tank's frame: dark steel that mostly shows what it reflects, and the plinth's dark stone
+// the tank's frame: dark steel that mostly shows what it reflects, the plinth's dark stone, and the tank's floor
 struct TO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n: vec3f, @location(2) @interpolate(flat) m: f32 };
 @vertex fn vsTank(@location(0) p: vec3f, @location(1) n: vec4f) -> TO {
   var o: TO; o.wp = p; o.cp = g.vp * vec4f(p, 1.); o.n = n.xyz; o.m = n.w; return o;
 }
 // The display cases are drawn with it: their pale stone and steel also lit by the case's lamp, and the lid's underside
-// is the lamp
+// is the lamp (the steles in the tank are of the same stone and steel)
 @fragment fn fsTank(i: TO, @builtin(front_facing) ff: bool) -> @location(0) vec4f {
   let n = normalize(i.n) * select(-1., 1., ff); let cs = i.m < -.25; let st = abs(i.m) > .75;
-  let V = normalize(i.wp - g.cam.xyz); let ndv = sat(-dot(V, n)); let R = reflect(V, n);
+  let V = normalize(i.wp - g.cam.xyz); let ndv = sat(-dot(V, n)); let R = reflect(V, n); let w = length(fwidth(i.wp));
+  // the tank's floor, honed: the room faintly mirrored in it
+  if (i.m > .2 && i.m < .6) {
+    let tx = textureSampleLevel(tD, sR, i.wp.xz * .09, clamp(log2(w * 92.), 0., 10.)).rg - .5;
+    let c = tankFloorCol(i.wp, w) + roomTrace(i.wp, reflect(V, normalize(vec3f(tx.x * .08, 1., tx.y * .08)))) * (.015 + .12 * pow(1. - sat(-V.y), 5.));
+    return fin(fog(c, i.wp));
+  }
   let fr = select(.02 + .25 * pow(1. - ndv, 5.), .3 + .7 * pow(1. - ndv, 5.), st);
   var E = hallLight(i.wp, n);
   if (cs) {
     let k = caseAt(i.wp.xz); E += caseLight(i.wp + n * .05, n, k);
-    if (n.y < -.5 && i.wp.y > FLR + CPH + CGH - .05) { return fin(fog(LAMP * 9., i.wp, 0.)); }
+    if (n.y < -.5 && i.wp.y > FLR + CPH + CGH - .05) { return fin(fog(LAMP * 9., i.wp)); }
   }
   let alb = select(select(vec3f(.03, .029, .028), vec3f(.4, .385, .36), cs), vec3f(.035, .037, .04), st);
   var c = alb * E + roomTrace(i.wp + n * .1, R) * fr * select(vec3f(1.), vec3f(.55, .58, .62), st);
-  return fin(fog(c, i.wp, 0.));
+  return fin(fog(c, i.wp));
 }
 // the cases' glass: the four sides of a box on each pedestal, blended over what is behind them, mirroring the hall
 struct CO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) @interpolate(flat) n: vec3f };
@@ -589,7 +473,7 @@ struct CO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) @
 @fragment fn fsCase(i: CO) -> @location(0) vec4f {
   let V = normalize(i.wp - g.cam.xyz); let n = select(i.n, -i.n, dot(V, i.n) > 0.);
   let F = .04 + .96 * pow(1. - sat(-dot(V, n)), 5.);
-  return vec4f(min(fog(roomTrace(i.wp, reflect(V, n)) * F, i.wp, 0.), vec3f(40.)), F + .03);
+  return vec4f(min(fog(roomTrace(i.wp, reflect(V, n)) * F, i.wp), vec3f(40.)), F + .03);
 }
 // the glass: a drum of 256 panels from the steel band at its foot to the rim
 struct GO { @builtin(position) cp: vec4f, @location(0) wp: vec3f };
@@ -598,75 +482,40 @@ struct GO { @builtin(position) cp: vec4f, @location(0) wp: vec3f };
   var o: GO; o.wp = vec3f(cos(a) * RO, select(TB + 2.4, RIM - 1.6, (vi & 1u) == 1u), sin(a) * RO); o.cp = g.vp * vec4f(o.wp, 1.);
   return o;
 }
-// blended over what is behind it. From the water it is a window onto the hall, but past ~49° from straight on it turns
-// into a mirror of the water (total internal reflection); from the hall it reflects the hall
+// blended over what is behind it, from either side: the room mirrored in it. Where the water stood, a rim of lime at
+// its old surface (y = 0) and a dull film below it; nothing in the doorway
 @fragment fn fsGlass(i: GO) -> @location(0) vec4f {
-  let V = normalize(i.wp - g.cam.xyz); let nr = normalize(vec3f(i.wp.x, 0., i.wp.z));
-  let inner = dot(g.cam.xz, g.cam.xz) < RO * RO; let n = select(nr, -nr, inner);
-  let ci = sat(-dot(V, n)); let z = zone(i.wp);
-  var F = .04 + .96 * pow(1. - ci, 5.); var refl = HAZE * 2.;
-  if (inner && g.cam.y < 0. && i.wp.y < 0.) {
-    let s2 = 1.769 * (1. - ci * ci); let ct = sqrt(max(1. - s2, 0.));
-    let rs = (1.33 * ci - ct) / (1.33 * ci + ct); let rp = (1.33 * ct - ci) / (1.33 * ct + ci);
-    F = select((rs * rs + rp * rp) * .5, 1., s2 >= 1.);
-    refl = fogIn(i.wp, reflect(V, n), 220., z, g.sun.xyz) * 1.1;
-  } else if (!inner) { refl = roomTrace(i.wp, reflect(V, n)); }
-  return vec4f(min(fog(refl, i.wp, z) * F, vec3f(40.)), F);
+  if (inDoor(i.wp)) { discard; }
+  let V = normalize(i.wp - g.cam.xyz); let nr = normalize(vec3f(i.wp.x, 0., i.wp.z)); let n = select(nr, -nr, dot(V, nr) > 0.);
+  let F = .04 + .96 * pow(1. - sat(-dot(V, n)), 5.);
+  let s = atan2(i.wp.z, i.wp.x) * RO; let e = .3 * sin(s * .21) + .2 * sin(s * .83 + 1.3) + .1 * sin(s * 2.9 + 4.);
+  let lime = ss(-1.1 + e * .4, -.25, i.wp.y) * (1. - ss(-.08, .04, i.wp.y + e * .03));
+  let film = (1. - ss(-.6, .2, i.wp.y)) * (.05 + .03 * sin(s * 1.7 + i.wp.y * .9));
+  let k = lime * .45 + film;
+  let c = roomTrace(i.wp + n * .05, reflect(V, n)) * F + vec3f(.62, .6, .55) * hallLight(i.wp, n) * k * .5;
+  return vec4f(min(fog(c, i.wp), vec3f(40.)), F + k * (1. - F));
 }
-`;
-
-// ---------------------------------------------------------------- volumetric light shafts (half res)
-const W_RAYS = S_G + W_FS + /*wgsl*/`
-@group(0) @binding(0) var<uniform> g: G;
-@group(0) @binding(1) var sR: sampler;
-@group(0) @binding(2) var sS: sampler_comparison;
-@group(0) @binding(3) var tSh: texture_depth_2d;
-@group(0) @binding(4) var tW: texture_2d<f32>;
-@group(0) @binding(5) var tDp: texture_depth${AA > 1 ? '_multisampled' : ''}_2d;
-@group(0) @binding(6) var tV: texture_3d<f32>;
-@group(0) @binding(7) var sC: sampler;
-@fragment fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
-  let dp = textureLoad(tDp, vec2i(fc.xy) * 2, 0);
-  let uv = fc.xy * 2. * g.res.zw;
-  let nd = vec2f(uv.x * 2. - 1., 1. - uv.y * 2.);
-  let rv = g.fwd.xyz + g.right.xyz * (nd.x * g.right.w) + g.up.xyz * (nd.y * g.up.w);
-  let rl = length(rv); let rd = rv / rl;
-  let zl = g.fwd.w / max(dp, 1e-6);
-  let sw = wseg(g.cam.xyz, rd, zl * rl); let tm = min(sw.y - sw.x, 120.);
-  let ro = g.cam.xyz + rd * sw.x; let sx = g.sun.xyz; let k = kd(g.sun.w); let sgz = sg(g.sun.w);
-  let dt = tm / ${RAYN}.;
-  let j = ign(fc.xy);
-  var acc = vec3f(0.);
-  for (var n = 0; n < ${RAYN}; n++) {
-    let t = (f32(n) + j) * dt;
-    let p = ro + rd * t;
-    let s = g.sm * vec4f(p, 1.);
-    let vis = textureSampleCompareLevel(tSh, sS, vec2f(s.x * .5 + .5, .5 - s.y * .5), s.z - .0006);
-    let q = p.xz - sx.xz * (p.y / sx.y);
-    let pat = ss(.3, .7, textureSampleLevel(tW, sR, q / 27., 2.5).r) * ss(.15, .6, textureSampleLevel(tW, sR, q.yx / 11. + .3, 2.).r);
-    let o = textureSampleLevel(tV, sC, (p - vec3f(-192., -56., -192.)) / vec3f(384., 60., 384.), 0.).r;
-    let mist = sat(1. - (o - .5) * 3.4);
-    acc += exp(-sgz * t + k * (p.y / sx.y)) * (vis * (.012 + pat * 6.) * (1. + 1.2 * mist * mist));
+// the door: two glass leaves in steel frames, just inside the glass, that slide apart (g.ext.y: how far open, 0 to 1)
+// along the wall; a frosted band across each and a steel handle by the edge where they meet
+struct DO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) uv: vec2f };
+@vertex fn vsDoor(@builtin(vertex_index) vi: u32) -> DO {
+  let side = select(-1., 1., vi >= 6u); let q = HQ[vi % 6u] * .5 + .5; let op = ss(0., 1., g.ext.y);
+  let d = vec3f(DOORN.x, 0., DOORN.y); let tg = vec3f(-DOORN.y, 0., DOORN.x);
+  var o: DO; o.uv = vec2f(q.x * DW * .5, q.y * (DH - .06));
+  o.wp = d * (RO - .45) + tg * side * (o.uv.x + op * (DW * .5 + .2)) + vec3f(0., TB + .06 + o.uv.y, 0.);
+  o.cp = g.vp * vec4f(o.wp, 1.);
+  return o;
+}
+@fragment fn fsDoor(i: DO) -> @location(0) vec4f {
+  let V = normalize(i.wp - g.cam.xyz); let nd = vec3f(DOORN.x, 0., DOORN.y); let n = select(nd, -nd, dot(V, nd) > 0.);
+  let R = reflect(V, n); let ndv = sat(-dot(V, n)); let u = i.uv.x; let h = i.uv.y;
+  if (min(min(u, DW * .5 - u), min(h, DH - .06 - h)) < .22 || (u > .45 && u < .6 && h > 3. && h < 8.)) {
+    let c = vec3f(.035, .037, .04) * hallLight(i.wp, n) + roomTrace(i.wp + n * .05, R) * (.3 + .7 * pow(1. - ndv, 5.)) * vec3f(.55, .58, .62);
+    return fin(fog(c, i.wp));
   }
-  let mu = max(dot(rd, sx), 0.);
-  let ph = mix(.2 + 2.0 * mu * mu * mu, .8, g.sun.w);
-  let wc = mix(WCOL + vec3f(.04, .07, .05), PCOL + vec3f(.28, .16, .12), g.sun.w);
-  return vec4f(min(acc * dt * sgz * wc * SUNC * ph * g.mis.y * (1. - .55 * g.sun.w), vec3f(20.)), zl);
-}
-`;
-// depth-aware 3x3 blur of the half-res shafts (hides the sampling dither)
-const W_RBLUR = W_FS + /*wgsl*/`
-@group(0) @binding(0) var tR: texture_2d<f32>;
-@fragment fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
-  let p = vec2i(fc.xy); let mx = vec2i(textureDimensions(tR)) - 1;
-  let c = textureLoad(tR, p, 0);
-  var acc = vec3f(0.); var ws = 0.;
-  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) {
-    let r = textureLoad(tR, clamp(p + vec2i(x, y) , vec2i(0), mx), 0);
-    let w = 1. / (.03 + abs(r.a - c.a) / c.a);
-    acc += r.rgb * w; ws += w;
-  } }
-  return vec4f(acc / ws, c.a);
+  let F = .04 + .96 * pow(1. - ndv, 5.); let fb = 1. - ss(.17, .2, abs(h - 2.4));
+  let c = roomTrace(i.wp + n * .05, R) * F + vec3f(.55, .57, .6) * hallLight(i.wp, n) * fb * .4;
+  return vec4f(min(fog(c, i.wp), vec3f(40.)), mix(F + .03, .6, fb));
 }
 `;
 
@@ -675,27 +524,13 @@ const W_POST = S_G + W_FS + /*wgsl*/`
 @group(0) @binding(0) var<uniform> g: G;
 @group(0) @binding(1) var sC: sampler;
 @group(0) @binding(2) var tS: texture_2d<f32>;
-@group(0) @binding(3) var tR: texture_2d<f32>;
-@group(0) @binding(4) var tB: texture_2d<f32>;
-@group(0) @binding(5) var tDp: texture_depth${AA > 1 ? '_multisampled' : ''}_2d;
+@group(0) @binding(3) var tB: texture_2d<f32>;
 fn tmap(x: vec3f) -> vec3f { return sat3((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14)); }
 fn sat3(x: vec3f) -> vec3f { return clamp(x, vec3f(0.), vec3f(1.)); }
 @fragment fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
   let px = vec2i(fc.xy);
   let uv = fc.xy * g.res.zw;
-  let zf = g.fwd.w / max(textureLoad(tDp, px, 0), 1e-6);
-  // depth-aware upsample of the half-res shafts
-  let h = fc.xy * .5 - .5; let b = floor(h); let f = h - b; let bi = vec2i(b);
-  let mx = vec2i(textureDimensions(tR)) - 1;
-  var acc = vec3f(0.); var ws = 0.;
-  for (var k = 0; k < 4; k++) {
-    let o = vec2i(k & 1, k >> 1);
-    let r = textureLoad(tR, clamp(bi + o, vec2i(0), mx), 0);
-    let bw = mix(1. - f.x, f.x, f32(o.x)) * mix(1. - f.y, f.y, f32(o.y));
-    let w = (bw + .02) / (.02 + abs(r.a - zf) / zf);
-    acc += r.rgb * w; ws += w;
-  }
-  var c = textureLoad(tS, px, 0).rgb + acc / ws;
+  var c = textureLoad(tS, px, 0).rgb;
   let bl = textureSampleLevel(tB, sC, uv, 0.).rgb;
   c = mix(c, bl, .06) + bl * .03;
   c *= g.mis.x;

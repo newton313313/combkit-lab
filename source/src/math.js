@@ -20,11 +20,9 @@ const sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * 
 // a random unit quaternion (a plain array)
 const qRand = () => { const q = [rr(-1, 1), rr(-1, 1), rr(-1, 1), rr(-1, 1)]; const l = hypot(...q) || 1; return q.map((v) => v / l); };
 
-// the grid over the tank that the water's light volume (tVol, half resolution) covers
-const NX = 512, NY = 80, NZ = 512, VS = 0.75, OX = -192, OY = -56, OZ = -192;
-// the tank: a glass drum (inside radius RT, outside RO) from the bottom of the grid (OY) up to RIM, water up to y = 0,
-// on a plinth (radius PLR) in a hall: floor FLR, ceiling CEIL, walls at x = ±HX, z = ±HZ
-const RT = 148, RO = 148.3, RIM = 4, PLR = 151.5, FLR = -62, CEIL = 90, HX = 260, HZ = 320;
+// the tank: a glass drum (inside radius RT, outside RO) from its floor (OY) up to RIM, drained (the water stood up to
+// y = 0), on a plinth (radius PLR) in a hall: floor FLR, ceiling CEIL, walls at x = ±HX, z = ±HZ
+const RT = 148, RO = 148.3, OY = -56, RIM = 4, PLR = 151.5, FLR = -62, CEIL = 90, HX = 260, HZ = 320;
 // glass display cases in the hall: 20 in a ring round the tank, each showing a walk (walks.js), 50 in a wider ring with
 // walk017's walks (x017a.js … x017e.js), and a row of 5 at each end of the hall with the five solids, [x, z, what]: 0-4 a
 // solid, 5 + i walk i. A case: a stone pedestal (half-width CPW, height CPH), a glass box on it (half-width CGW, height
@@ -44,6 +42,14 @@ const XHUE = [0.5, 0.12, 0.4, 0.86, 0.62, 0.28, 0.45, 0.02, 0.55, 0.8, 0.3, 0, 0
 const X017 = [];
 // the plaques' texture: PLQC across, PLQR down
 const PLQC = 5, PLQR = 14;
+// The tank, drained: a doorway in its glass facing DOORA (DOORW wide, DOORH high from the tank's floor OY), with STEPN steps
+// (a metre deep, half a metre high) STEPW wide down the plinth to the hall's floor. On the tank's floor, walk017's
+// pieces made large: TANKX [walk e (20 + j for X017[j]), x, z, scale, the way its plaque faces]: one in the middle
+// facing the door, six round it at TXR (none in line with the door), their plaques facing the glass. Each plaque is
+// on a stone stele TXD(t) from the piece's middle
+const DOORA = 125 * PI / 180, DOORW = 9, DOORH = 12, STEPN = 11, STEPW = 14, TXR = 92;
+const TANKX = [[41, 0, 0, 9.5, DOORA], ...[[26, 155], [61, 95], [23, 215], [47, 275], [37, 335], [58, 35]].map(([e, d]) => { const a = d * PI / 180; return [e, cos(a) * TXR, sin(a) * TXR, 7.5, a]; })];
+const TXD = (t) => 2.45 * t[3] + 3.2;
 
 // ---------------------------------------------------------------- mesh builder (solid vertex format: f32x3 pos, snorm8x4 normal+aux)
 class Mesh {
