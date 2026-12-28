@@ -237,6 +237,26 @@ TANKX.forEach(([e, x, z, , a], t) => {
   EXV.push([x + c * D, yc, z + s * D, x, yc + 0.1 * wt * (y1 - y0), z]);
   EXT.push(XTEXT[e]);
 });
+// The catalogue: the JSON in the page's script#catalog (source/catalog.json; it can be changed in either): each piece's
+// category, further ones it belongs to (also), and whether the seed changes it (random). Nothing of it is shown. EXC: the
+// item of each thing on show, whose places in EXV are its `at`. window.museum has it for the console and for later use:
+// in(category) the pieces of a category (or that also belong to it), groups() all of them by category, json() the
+// catalogue as it now is, to put back in the file after changing items
+const EXC = [], museum = window.museum = {
+  seed: SEED, categories: {}, items: [],
+  in: (c) => museum.items.filter((x) => x.category === c || x.also?.includes(c)),
+  groups: () => museum.items.reduce((o, x) => ((o[x.category] ||= []).push(x), o), {}),
+  json: () => JSON.stringify({ categories: museum.categories, items: museum.items.map(({ at, ...x }) => x) }, null, 1),
+};
+try { const { categories, items } = JSON.parse($('catalog').textContent); Object.assign(museum, { categories, items }); } catch (e) { console.warn('catalogue: ' + e.message); }
+{
+  const by = new Map(museum.items.map((x) => [x.id, x])), no = (n) => String(n).padStart(2, '0');
+  [...CASES.map((c) => c[2]), ...TANKX.map((t) => t[0] + 5)].forEach((w, i) => {
+    const id = w < 5 ? 'solid-' + (w + 1) : w < 5 + N1 ? 'combkit-' + no(w - 4) : 'walk017-' + no(w - 4 - N1);
+    let x = by.get(id); if (!x) { by.set(id, x = { id, category: '', also: [], title: EXT[i][0] }); museum.items.push(x); }
+    (x.at ||= []).push(i); EXC.push(x);
+  });
+}
 const vbWalk = buf(new Uint8Array(WK.m.vb), BU.VERTEX), ibWalkI = buf(WK.m.ib, BU.INDEX), ibWalkD = buf(new Float32Array(walkD), BU.VERTEX);
 const tPlq = tex(768 * PLQC, 288 * PLQR, 'r8unorm', TU.TEXTURE_BINDING | TU.COPY_DST | TU.RENDER_ATTACHMENT, { mips: 6 });
 for (let l = 0, src = plaqueAtlas(); l < 6; l++) {
@@ -595,7 +615,7 @@ function frame(now) {
   if (hud) {
     hN++; if (dtr > hMax) hMax = dtr; if (dtr < hMin) hMin = dtr; if (dtr > hPer * 1.5) { hLate++; hTot++; }
     F[HUDT] += dtr / 1000;
-    if (F[HUDT] > 0.5) { info.textContent = `${(hN / F[HUDT]).toFixed(0)} fps  ·  worst frame ${hMax.toFixed(1)} ms  ·  late frames ${hLate} (total ${hTot})  ·  GPU ${F[GPU].toFixed(2)} ms  ·  ${W}x${H} (${W * 100 / DW | 0}%)`; F[HUDT] = 0; hPer = hMin; hN = 0; hMax = 0; hMin = 1e9; hLate = 0; }
+    if (F[HUDT] > 0.5) { info.textContent = `${(hN / F[HUDT]).toFixed(0)} fps  ·  worst frame ${hMax.toFixed(1)} ms  ·  late frames ${hLate} (total ${hTot})  ·  GPU ${F[GPU].toFixed(2)} ms  ·  ${W}x${H} (${W * 100 / DW | 0}%)  ·  seed ${SEED}`; F[HUDT] = 0; hPer = hMin; hN = 0; hMax = 0; hMin = 1e9; hLate = 0; }
   }
 }
 

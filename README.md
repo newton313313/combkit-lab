@@ -24,6 +24,7 @@ To run it offline, download [`index.html`](index.html) and open it: nothing to i
 - **Two rows of the five Platonic solids** in their own cases.
 - **A drained glass tank** in the middle. Seven large walk017 pieces stand on its floor, each with a plaque on a stone stele. A door with sliding glass leaves and a flight of steps lead in.
 - **Click to fly, click to read**: aim at any piece and click, and the camera flies to its front. Paths that cross the glass hop over the rim. Click once more there and a placard beside the piece says what it shows.
+- **Different every visit**: the 21 pieces drawn at random (walks, trees, magnets, swarms) get a new seed each time the page opens. `H` shows the seed; add `?seed=` and that number to the address to see the same ones again.
 - **A soundscape** made up live as you listen.
 
 | | |
@@ -73,6 +74,7 @@ npm run build
 | [`source/src/audio.js`](source/src/audio.js) | The soundscape |
 | [`source/src/quality.js`](source/src/quality.js) | Detail levels |
 | [`source/src/math.js`](source/src/math.js) | Noise, random numbers and mesh helpers |
+| [`source/catalog.json`](source/catalog.json) | Every piece's category. It is built into `index.html` as readable JSON (`script#catalog`), and can be changed in either; in the browser's console, `museum.groups()` lists the pieces by category |
 | [`source/template.html`](source/template.html) | The page around the scene: loading bar, menu and labels |
 | [`tools/tour`](tools/tour) | Tools that record a tour video of the museum |
 

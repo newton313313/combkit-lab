@@ -554,10 +554,10 @@ function meshWalks() {
     m.H = h + 0.4; m.line(Array.from({ length: 81 }, (_, k) => { const x = mix(-2.2, 2.2, k / 80); return [x, -2.91 + 1.15 * exp(-((x / sx) ** 2) / (2 * NN)), 0.24]; }), 0.014, 0.7, { sides: 4 });
   });
 
-  // 17 pers_forms.random_walk(400, 7): its 14 sine waves round a circle (it is periodic), and outside it the bars of its
+  // 17 pers_forms.random_walk(400, seed): its 14 sine waves round a circle (it is periodic), and outside it the bars of its
   // sublevel persistence; the light follows a water line rising and falling through them
   ex(17, (h) => {
-    const f = sineWalk(400, 7), n = f.length, Rr = 1.8, sc = 0.95;
+    const f = sineWalk(400, rnd() * 1e6 | 0), n = f.length, Rr = 1.8, sc = min(0.95, 2.8 / max(...f.map(abs))); // (some seeds' waves are too tall for the case)
     m.line(f.map((v, i) => { const a = i / (n - 1) * TAU; return [cos(a) * Rr, v * sc, sin(a) * Rr]; }), 0.03, 1.1, { sides: 5 });
     for (const [b, e, i] of sublevel(f)) {
       const a = i / (n - 1) * TAU, r2 = Rr + 0.36, top = e === Infinity ? 2.9 : e * sc, L = (top - b * sc) / 2;
@@ -618,7 +618,7 @@ const XTEXT = [
   ['Möbius 帶上的定向', 'at_cohomology.mobius_walk(6)', '帶著局部定向沿 12 個三角形走一圈：每一步都 +1，回到起點時卻翻成 −1（橘色箭頭）。'],
   ['鉤上漫步之泉', 'counting.hook_walks((5, 4, 3, 2), (0, 0))', '從角落 (0, 0) 出發的全部 46 條鉤上漫步，拱的粗細是流量；停在各角落的機率 5/16、3/16、3/16、5/16。'],
   ['帕斯卡之光', 'walk1d.walk_prob(N, d)', 'N 步後位於 d 的機率 C(N, (N+d)/2) / 2ᴺ，N = 0 … 12；底下是 N = 12 的分布與它趨近的鐘形曲線。'],
-  ['持續的冠冕', 'pers_forms.random_walk(400, 7)', '14 個隨機相位正弦波之和（名叫漫步，其實不是）；外圈光柱是它的 sublevel 持續條碼，亮光隨水位上下掃過。'],
+  ['持續的冠冕', 'pers_forms.random_walk(400, seed)', '14 個隨機相位正弦波之和（名叫漫步，其實不是）；外圈光柱是它的 sublevel 持續條碼，亮光隨水位上下掃過。'],
   ['2⁹ 條漫步的裙襬', 'walk1d.all_walks(9)', '全部 512 條 ±1 漫步依字典序繞一圈排開：從中心往外是時間，高度是位置。'],
   ['排列多面體上的漫步', "perm_forms.walk('sjt', 4)", 'Steinhaus–Johnson–Trotter 依序列出 24 個排列（取反排列）：每一步都沿著排列多面體的一條邊。'],
 ];

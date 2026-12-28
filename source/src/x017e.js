@@ -402,7 +402,7 @@ X017.push(...(() => {
 
     // rt_vicsek.simulate(0.8, 300, N=150, L=12): three moments of the flock, steps 0, 40 and 300, from the bottom up, each swimmer
     // an arrow coloured by its heading (tumbling ones porcelain); beside them the order phi(t), time going up. A flat piece
-    { t: '從亂到齊', f: 'rt_vicsek.simulate(0.8, 300, N=150, L=12.0)', d: '跑-轉加 Vicsek 對齊（w = 0.8）：150 隻菌在週期盒裡，第 0、40、300 步由下往上，箭頭顏色是游的方向。右邊是序參數 φ(t)，從亂向時的約 0.07 升到約 0.9。', hue: 0.2, front: 0, build: (m, h) => {
+    { t: '從亂到齊', f: 'rt_vicsek.simulate(0.8, 300, N=150, L=12.0)', d: '跑-轉加 Vicsek 對齊（w = 0.8）：150 隻菌在週期盒裡，第 0、40、300 步由下往上，箭頭顏色是游的方向。右邊是序參數 φ(t)，從亂向時的 0.1 上下升到約 0.9。', hue: 0.2, front: 0, build: (m, h) => {
       const N = 150, L = 12, nS = 300, sq = 1.78, x0 = -1.98, YC = [-1.95, 0, 1.95], SN = [-1, 39, 299], snaps = [];
       const [phi] = simulate(0.8, nS, 100, { N, L }, (st, k) => { if (SN.includes(k)) snaps.push([k, Float64Array.from(st.px), Float64Array.from(st.py), Float64Array.from(st.th), Int32Array.from(st.left), hypot(st.th.reduce((a, t) => a + cos(t), 0), st.th.reduce((a, t) => a + sin(t), 0)) / N]); });
       const xc = 0.3, xw = 1.65, Yt = (k) => -2.85 + 5.7 * (k + 1) / nS, Xf = (f) => xc + xw * f;

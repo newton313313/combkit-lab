@@ -15,6 +15,8 @@
 
 以下指令都在專案根目錄 `D:\myfortran\walk-museum` 執行。
 
+0. 展品的亂數種子每次開頁都不同。要錄出跟原影片一樣的展品，錄影頁網址加 `?seed=20261110`（「持續的冠冕」除外）。
+
 1. 組出錄影頁面（`tour-capture.html` 不進 git）：
 
    ```powershell

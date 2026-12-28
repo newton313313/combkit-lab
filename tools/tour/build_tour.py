@@ -25,5 +25,6 @@ js += ("\nwindow.__dbg = { lookAt, F, go: () => ui(false), HALLV, render, frame,
 tpl = (src / 'template.html').read_text(encoding='utf-8')
 wrap = ("(async()=>{" + js + "\n})().catch(e=>{console.error(e);document.body.className='l e';"
         "document.getElementById('s').textContent=(e.cause?'':'Failed to start: ')+e.message});")
+tpl = tpl.replace('/*CATALOG*/', (src / 'catalog.json').read_text(encoding='utf-8'), 1)
 out.write_text(tpl.replace('/*SCRIPT*/', wrap, 1), encoding='utf-8', newline='\n')
 print(out, len(js))
