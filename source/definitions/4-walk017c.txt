@@ -1,0 +1,356 @@
+# walk017-21 迴轉半徑的山脊
+$d$ 維漫步 $\mathbf x_0,\ldots,\mathbf x_N$ 的步長均方是 1，迴轉半徑平方是 $R^2=\frac1{N+1}\sum_{i=0}^N|\mathbf x_i-\bar{\mathbf x}|^2$，$\bar{\mathbf x}$ 是 $N+1$ 個點的平均。展品是 $N\to\infty$ 時 $x=R^2/(N+1)$ 的機率密度 $P(x)$，$d=1,2,3,5,10,20$。
+> x\ \to\ \int_0^1|\mathbf B(\tau)-\bar{\mathbf B}|^2d\tau ;; 長漫步趨近布朗運動，$\bar{\mathbf B}$ 是時間平均，每個分量的變異數是 $\tau/d$
+> \mathbf B(\tau)-\bar{\mathbf B}=\sum_{n\ge1}\frac{\boldsymbol\zeta_n}{n\pi\sqrt d}\,\sqrt2\cos n\pi\tau ;; Karhunen–Loève 展開：$\boldsymbol\zeta_n$ 是 $d$ 個獨立的標準常態變數
+> x=\sum_{n\ge1}\frac{|\boldsymbol\zeta_n|^2}{d\,n^2\pi^2} ;; 各個模式正交，平方後互不干擾
+> K(s)=\langle e^{-isx}\rangle=\prod_{n\ge1}\left(1+\frac{2is}{d\,n^2\pi^2}\right)^{\!-d/2} ;; 每個 $\zeta^2$ 的特徵函數是 $(1+2i\epsilon)^{-1/2}$
+> K(s)=\left(\frac{\sqrt z}{\sinh\sqrt z}\right)^{\!d/2},\qquad z=\frac{2is}d ;; 用 $\frac{\sinh w}w=\prod_n\bigl(1+\frac{w^2}{n^2\pi^2}\bigr)$：Fixman 的公式
+> P(x)=\frac1\pi\operatorname{Re}\int_0^\infty e^{isx}K(s)\,ds ;; 反轉，展品以數值積分算出
+> \langle x\rangle=\sum_n\frac1{n^2\pi^2}=\frac16,\qquad\operatorname{Var}x=\sum_n\frac2{d\,n^4\pi^4}=\frac1{45d} ;; $\zeta(2)=\frac{\pi^2}6$、$\zeta(4)=\frac{\pi^4}{90}$
+! 六片山脊由前到後 $d$ 越來越大，平均都在 $\tfrac16$（後方的光柱），寬度按 $1/\sqrt{45d}$ 變窄：維度高時每條漫步大小都差不多。
+
+# walk017-22 自迴避之樹
+方格上的自迴避漫步（SAW）是不重複經過任何格點的漫步，$c_N$ 是 $N$ 步的條數。樹的第 $N$ 層是所有 $N$ 步的 SAW，每條連到它去掉最後一步的那一條。
+> c_1=4,\quad c_2=4\cdot3=12,\quad c_3=4\cdot3^2=36 ;; 前三步只要不立刻回頭就不會撞到自己
+> c_4=4\cdot3^3-8=100 ;; 不回頭的有 108 條，扣掉繞一個小方塊回到起點的 $4\cdot2$ 條
+> c_5=4\cdot3^4-(24+24-8)=284 ;; 扣掉前四步繞圈的 $8\cdot3$ 條與後四步繞圈的 $3\cdot8$ 條，兩者都是的有 8 條
+> c_{m+n}\le c_m\,c_n ;; 一條長的剪成兩段，兩段各自都是 SAW
+> \mu=\lim_{N\to\infty}c_N^{1/N}=\inf_Nc_N^{1/N} ;; 次可乘性與 Fekete 引理：連結常數存在
+> 2\le\mu\le284^{1/5}\approx3.10 ;; 只往右或上走必定自迴避，所以 $c_N\ge2^N$；上界直接用 $c_5$。數值上 $\mu\approx2.638$
+! 5 步的終點距離只有 $1,\sqrt5,3,\sqrt{13},\sqrt{17},5$ 六種，頂端的光點越遠越亮。
+
+# walk017-23 長尾巴的飛行
+Lévy 飛行：每一步方向在球面上均勻，長度 $r\ge1$ 的尾巴是冪次律
+$$ P(r>R)=R^{-y},\qquad p(r)=y\,r^{-1-y},\qquad y=1.5 $$
+> \langle r^2\rangle=\int_1^\infty r^2\,y\,r^{-1-y}dr=\infty\quad(y<2) ;; 步長的變異數不存在，中央極限定理不適用
+> \langle r^2\rangle_{\le R}=\int_1^Ry\,r^{1-y}dr=\frac{y}{2-y}\bigl(R^{2-y}-1\bigr) ;; 只算不超過 $R$ 的步
+> N\,P(r>R_N)=1\ \Rightarrow\ R_N=N^{1/y} ;; $N$ 步裡最長的一步大約是這麼長
+> \langle x_N^2\rangle_{\text{典型}}\sim N\,R_N^{2-y}=N\cdot N^{(2-y)/y}=N^{2/y} ;; 在最長的一步處截斷再加總
+> |x_N|\sim N^{1/y}\sim R_N ;; 整條漫步的寬度與最長的一步同一個量級：少數幾步決定了全部
+> \langle e^{i\mathbf q\cdot\mathbf w}\rangle\approx1-A\,q^y\ \Rightarrow\ \langle e^{i\mathbf q\cdot\mathbf x_N}\rangle\approx e^{-ANq^y} ;; $\mathbf w$ 是一步、$\mathbf x_N$ 是 $N$ 步的終點，$q\to0$。特徵函數只跟 $Nq^y$ 有關，所以 $|x_N|\sim N^\nu$ 的指數是 $\nu=1/y$（$A$ 是常數）
+> N=1200:\quad N^{1/y}=1200^{2/3}\approx113,\qquad\sqrt N\approx35 ;; 與普通漫步比較
+! 展品抽 6 條，留下總寬度與最長一步之比最大的一條，免得一步就佔去大半畫面；腳邊的小團是同樣 1200 步、每步長 1 的普通漫步，同一比例尺。
+
+# walk017-24 臨界維度的馬鞍
+在 $d$ 維，把自迴避的排斥 $u$ 當成擾動。$\varepsilon=z_c-z$ 是離臨界點的距離，未擾動的傳播子是 $1/(\varepsilon+q^2)$。逆生成函數第 $l$ 階修正的奇異部分正比於 $u^l\varepsilon^{\,p}$，展品畫的是冪次 $p(l,d)$。
+> \text{第 }l\text{ 階圖}:\quad l\text{ 個迴圈積分},\quad2l-1\text{ 個傳播子} ;; $l$ 個交互作用把一條線的 $2l$ 個點兩兩相連，中間有 $2l-1$ 段
+> q=\sqrt\varepsilon\,k:\qquad\int d^dq\ \to\ \varepsilon^{d/2}\int d^dk,\qquad\frac1{\varepsilon+q^2}=\frac1\varepsilon\cdot\frac1{1+k^2} ;; 把動量換成無因次的
+> p(l,d)=\frac{dl}2-(2l-1)=1-\frac{l(4-d)}2 ;; 數一數 $\varepsilon$ 的次方。這是奇異部分的冪次；積分在大動量處與格距有關的項，只是移動 $z_c$、改變振幅與 $u$，已先吸收掉
+> \frac{\text{第 }l\text{ 階}}{\text{第 0 階}}\sim\left(u\,\varepsilon^{-(4-d)/2}\right)^l ;; 第 0 階就是 $\varepsilon^1$
+> d<4:\ \to\infty,\qquad d>4:\ \to0\qquad(\varepsilon\to0) ;; 四維以下每一階都比前一階大，擾動展開失敗；四維以上排斥無關緊要：$d_c=4$
+> \nabla p=\left(-\frac{4-d}2,\ \frac l2\right)=0\iff(l,d)=(0,4) ;; 曲面的臨界點
+> \det\begin{pmatrix}0&\frac12\\\frac12&0\end{pmatrix}=-\frac14<0 ;; Hessian 行列式為負，所以是馬鞍
+! 光點是 $d=1,\ldots,5$、$l=0,\ldots,4$。$p=1$ 的等高線是兩條直線：$l=0$ 與 $d=4$。
+
+# walk017-25 Wick 的十五種配對
+$x$ 是標準常態變數，$x_1,\ldots,x_{2m}$ 是平均為零的聯合高斯變數。Wick 定理：$\langle x_1\cdots x_{2m}\rangle$ 等於所有兩兩配對的共變異數乘積之和。兩對 $(a,b)$、$(c,d)$ 若 $a<c<b<d$ 就算一次交叉。展品是 $m=3$ 的全部配對，依交叉數分層。
+> \langle x^{2m}\rangle=\int\frac{dx}{\sqrt{2\pi}}\,x^{2m-1}\cdot x\,e^{-x^2/2}=(2m-1)\,\langle x^{2m-2}\rangle ;; 分部積分：第一個因子從其餘 $2m-1$ 個裡挑一個配對
+> \langle x^{2m}\rangle=(2m-1)!!=\frac{(2m)!}{2^m\,m!} ;; 遞迴到底，就是配對的個數
+> \langle x_1x_2\cdots x_6\rangle=\sum_{\text{配對}}\prod_{(i,j)}\langle x_ix_j\rangle,\qquad5!!=15 ;; 六個因子的情形
+> T_m(q)=\sum_{\text{配對}}q^{\,\text{交叉數}} ;; 用 $q$ 記錄交叉
+> \sum_mT_m(q)\,t^m=\cfrac{1}{1-\cfrac{[1]\,t}{1-\cfrac{[2]\,t}{1-\cdots}}},\qquad[n]=1+q+\cdots+q^{n-1} ;; Touchard–Riordan 連分數
+> T_3(q)=\bigl([1]+[2]\bigr)^2+[2]\,[3]=5+6q+3q^2+q^3 ;; 展開到 $t^3$：四層各 5、6、3、1 種
+> T_3(0)=5=C_3,\qquad T_3(1)=15 ;; 不交叉的是卡塔蘭數；$q=0$ 對應隨機矩陣的半圓律，$q=1$ 對應高斯分布
+! 每根輻條上的六點是六個因子，三道拱是一種配對。
+
+# walk017-26 塌縮的兩條隧道
+一維漫步的生成函數與臨界點是
+$$ g(z;q)=\sum_Nz^N(2\cos q)^N=\frac1{1-2z\cos q},\qquad z_c=\tfrac12 $$
+令 $\varepsilon=z_c-z$，看 $\varepsilon\,g$ 在 $\varepsilon\to0$ 時的形狀。
+> 1-2z\cos q=(1-\cos q)+2\varepsilon\cos q ;; 代入 $z=\frac12-\varepsilon$
+> \varepsilon\,g=\frac{\varepsilon}{(1-\cos q)+2\varepsilon\cos q},\qquad\varepsilon\,g\big|_{q=0}=\frac12 ;; 峰高固定
+> q=x\sqrt\varepsilon:\qquad1-\cos q=\frac{\varepsilon x^2}2-\frac{\varepsilon^2x^4}{24}+\cdots ;; 換成縮放後的變數
+> \varepsilon\,g=\frac1{\frac{x^2}2+2+O(\varepsilon)} ;; 分子分母同除以 $\varepsilon$
+> \lim_{\varepsilon\to0}\varepsilon\,g(z_c-\varepsilon;\,x\sqrt\varepsilon)=\frac{1/2}{1+x^2/4} ;; 與 $\varepsilon$ 無關：所有曲線疊成同一條 Lorentz 曲線
+> x_{1/2}=2\ \Rightarrow\ q_{1/2}=2\sqrt\varepsilon=\frac1\xi ;; 半高處的寬度，相關長度 $\xi\propto\varepsilon^{-\nu}$、$\nu=\frac12$
+! 黃隧道對 $q$ 畫，$\varepsilon$ 從 0.1 到 0.001，寬度縮小約十倍；紫隧道對 $x$ 畫，粗細幾乎相同（$\varepsilon=0.1$ 時寬約 14%，$\varepsilon\to0$ 時完全重合），這就是資料塌縮。
+
+# walk017-27 排容的漩渦
+對方格上每一條 $N$ 步漫步 $\omega$（共 $4^N$ 條），$n_\omega$ 是重合的點對 $(i,j)$、$0\le i<j\le N$、$\omega_i=\omega_j$ 的個數。自迴避的條數是 $n_\omega=0$ 的漫步數：
+$$ c_N=\sum_\omega\prod_{i<j}(1-\chi_{ij}),\qquad\chi_{ij}=\begin{cases}1&\omega_i=\omega_j\\0&\omega_i\ne\omega_j\end{cases} $$
+> \prod_{i<j}(1-\chi_{ij})=\sum_{k\ge0}(-1)^k\binom{n_\omega}k ;; 展開乘積：選 $k$ 對重合的點對
+> c_N=\sum_{k\ge0}(-1)^kT_k,\qquad T_k=\sum_\omega\binom{n_\omega}k ;; 對所有漫步求和，得到排容級數
+> \sum_{k=0}^K(-1)^k\binom nk=(-1)^K\binom{n-1}K\quad(n\ge1) ;; 用 $\binom nk=\binom{n-1}k+\binom{n-1}{k-1}$ 前後相消
+> S_K=\sum_{k=0}^K(-1)^kT_k=c_N+(-1)^K\sum_{n_\omega\ge1}\binom{n_\omega-1}K ;; 部分和的精確誤差：$K<\max n_\omega$ 時，$K$ 偶數太大、奇數太小
+> \max_\omega n_\omega=\binom{\lfloor N/2\rfloor+1}2+\binom{\lceil N/2\rceil}2 ;; 在兩點之間來回跳：偶數步全重合、奇數步全重合；$N=8$ 時是 16
+> S_K=c_N\quad(K\ge\max n_\omega) ;; 加到這一項就停在精確值
+> c_4=100,\qquad c_6=780,\qquad c_8=5916 ;; 三條漩渦的終點
+! 高度是 $\operatorname{sgn}(S)\log_{10}(1+|S|)$。$N=8$ 時中途擺到 $\pm2\times10^5$，最後才落回 5916：正負大數相消，正是這種展開難用的原因。
+
+# walk017-28 費雪的三座穹頂
+假設生成函數在遠處按 $g(z;r)\sim e^{-r/\xi}$ 衰減，$1/\xi=B\,\varepsilon^\nu$，$\varepsilon=z_c-z$。展品是走 $N$ 步到距離 $r$ 的走法數比值 $C(N;r)/C(N;0)$，由最陡下降法求出。
+> C(N;r)=\oint\frac{dz}{2\pi i}\,z^{-(N+1)}g(z;r) ;; 取 $z^N$ 的係數
+> \phi(\varepsilon)=-(N+1)\ln z_c+\frac{N+1}{z_c}\,\varepsilon-B\,\varepsilon^\nu r ;; 指數部分，用 $\ln(z_c-\varepsilon)\approx\ln z_c-\varepsilon/z_c$
+> \phi'=0\ \Rightarrow\ \varepsilon^*=\left(\frac{\nu z_cB\,r}{N+1}\right)^{\!1/(1-\nu)} ;; 鞍點
+> \phi(\varepsilon^*)-\phi(0)=-(1-\nu)\,B\,r\,\varepsilon^{*\nu} ;; 用鞍點條件消去 $\frac{N+1}{z_c}\varepsilon^*=\nu Br\varepsilon^{*\nu}$
+> \frac{C(N;r)}{C(N;0)}\approx\exp\!\left[-K\,(N+1)^{-\nu/(1-\nu)}\,r^{1/(1-\nu)}\right],\quad K=(1-\nu)\bigl[(\nu z_c)^\nu B\bigr]^{1/(1-\nu)} ;; 代回
+> =\exp\!\left[-K\left(\frac r{(N+1)^\nu}\right)^{\!\delta}\right],\qquad\delta=\frac1{1-\nu} ;; Fisher 的關係式：尺寸指數 $\nu$ 決定了尾巴的形狀 $\delta$
+> \nu=\tfrac12,\ B=2,\ z_c=\tfrac12:\quad K=\tfrac12,\qquad e^{-r^2/2(N+1)} ;; 一維普通漫步：回到熟悉的高斯分布
+! 三個扇區是 $\nu=\tfrac12,\tfrac35,\tfrac34$，$\delta=2,2.5,4$，都取 $B=2$、$z_c=\tfrac12$、$N=20$。後兩個 $\nu$ 是 Flory 對三維與二維自迴避漫步的值。
+
+# walk017-29 Flory 的火山口
+Flory 估計：$m$ 步的自迴避漫步，尺寸為 $R$ 的機率大約是 $e^{F(R)}$，
+$$ F(R)=-\frac{R^2}m-\frac{m^2}{R^d} $$
+（所有係數取 1）。展品是 $d=3$、$m=1000$ 的 $F(R)$ 繞軸轉一圈。
+> e^{-R^2/m}:\quad\text{普通漫步走到距離 }R\text{ 的機率} ;; 熵：拉得越開，走法越少
+> m\cdot\frac m{R^d}=\frac{m^2}{R^d} ;; 排斥：$m$ 個點各看到密度 $m/R^d$ 的其他點，重合的對數
+> F'(R)=-\frac{2R}m+\frac{d\,m^2}{R^{d+1}}=0 ;; 兩股力平衡
+> R^*=\left(\frac{d\,m^3}2\right)^{\!1/(d+2)}\propto m^\nu,\qquad\nu=\frac3{d+2} ;; Flory 指數
+> \nu=1,\ \tfrac34,\ \tfrac35,\ \tfrac12\qquad(d=1,2,3,4) ;; 一、二維與精確值相同，三維的數值是 0.588，四維回到普通漫步
+> F''(R^*)=-\frac2m-\frac{d(d+1)m^2}{R^{*\,d+2}}=-\frac{2(d+2)}m<0 ;; 確實是最大值
+> d=3,\ m=1000:\quad R^*=(1.5\times10^9)^{1/5}=68.4,\qquad\sqrt m=31.6 ;; 自迴避把漫步撐大了一倍多
+! 火口邊緣的亮環是 $R^*$，坑裡的細環是普通漫步的 $\sqrt m$。
+
+# walk017-30 長尾巴的海膽
+三維步伐，方向在球面上均勻，長度 $r\ge1$ 而且
+$$ P(r>R)=\frac1R,\qquad p(r)=\frac1{r^2} $$
+展品是 400 個這樣的步伐從同一點射出，刺長是 $\ln r$。
+> r=\frac1U,\quad U\ \text{在}\ (0,1]\ \text{均勻}\ \Rightarrow\ P(r>R)=P(U<1/R)=\frac1R ;; 反函數抽樣
+> P(\ln r>s)=P(r>e^s)=e^{-s} ;; 刺長服從指數分布，平均是 1
+> P(r>10)=\frac1{10},\qquad P(r>100)=\frac1{100} ;; 兩道光環的意思：每多十倍，剩下十分之一
+> \langle r\rangle=\int_1^\infty\frac{dr}r=\infty,\qquad P\!\left(r>2\right)=\frac12 ;; 平均不存在，中位數卻只有 2
+> P\bigl(\max_{i\le n}r_i\le R\bigr)=\left(1-\frac1R\right)^{\!n}\approx e^{-n/R} ;; $n$ 根刺裡最長的一根
+> \tfrac12=e^{-n/R}\ \Rightarrow\ R_{\text{中位}}=\frac n{\ln2}=577\quad(n=400) ;; 典型的最大值與 $n$ 成正比
+> \frac{\sum_ir_i}n\approx\ln n+O(1) ;; 樣本平均隨 $n$ 緩慢增加，永遠不穩定
+! 展品抽五組，取最長的一根最接近典型值 577 的那組。球面是 $r=1$，穿過 10 倍環的約四十根、穿過 100 倍環的約四根。
+
+# walk017-31 四種溫度的磁鐵
+二維 Ising 模型：$L\times L$ 週期方格，每格一個自旋 $s_i=\pm1$，能量與機率是
+$$ E=-\sum_{\langle ij\rangle}s_is_j,\qquad\pi(s)=\frac{e^{-E(s)/T}}Z $$
+Metropolis 演算法：提議翻轉自旋 $i$，以機率 $\min(1,e^{-\Delta E/T})$ 接受。
+> \Delta E_i=2s_i\sum_{j\sim i}s_j\in\{-8,-4,0,4,8\} ;; 翻一個自旋只影響四條鍵
+> \frac{W(s\to s')}{W(s'\to s)}=\frac{\min(1,e^{-\Delta E/T})}{\min(1,e^{+\Delta E/T})}=e^{-\Delta E/T}=\frac{\pi(s')}{\pi(s)} ;; 細緻平衡，所以 $\pi$ 是穩定分布
+> Z=2^{L^2}(\cosh K)^{2L^2}\sum_{\text{迴圈}}(\tanh K)^{\text{長度}},\qquad Z\propto\sum_{\text{迴圈}}e^{-2K\cdot\text{長度}} ;; $K=1/T$、格子很大時；高溫展開與低溫展開都是對方格上的封閉迴圈求和
+> \tanh K^*=e^{-2K}\iff\sinh2K\,\sinh2K^*=1 ;; Kramers–Wannier 對偶：把高溫換成低溫
+> K_c=K_c^*\ \Rightarrow\ \sinh\frac2{T_c}=1 ;; 只有一個臨界點時，它必在自對偶處
+> T_c=\frac2{\ln(1+\sqrt2)}=2.2692 ;; Onsager 的精確臨界溫度
+> |m|=\left[1-\sinh^{-4}(2/T)\right]^{1/8}\quad(T<T_c),\qquad|m|_{T=1.5}=0.987 ;; Onsager–Yang 的自發磁化（無限大格子）
+! 四面牆是 $T=1.5,\ T_c,\ 2.6,\ 3.5$ 的 $16\times16$ 磁鐵，從全部朝上開始掃 400 次；亮格是朝上的自旋。每次開頁都重新模擬。
+
+# walk017-32 墨西哥帽
+平均場自由能，序參數 $\mathbf m\in\mathbb R^2$：
+$$ F(\mathbf m)=\frac r2|\mathbf m|^2+\frac u4|\mathbf m|^4,\qquad r=-1,\ u=1 $$
+$r$ 正比於 $T-T_c$；$r<0$ 是有序相。
+> F=\frac u4\left(|\mathbf m|^2+\frac ru\right)^{\!2}-\frac{r^2}{4u} ;; 配方，一眼看出最低點
+> \nabla F=(r+u|\mathbf m|^2)\,\mathbf m=0\ \Rightarrow\ \mathbf m=0\ \text{或}\ |\mathbf m|=\sqrt{-r/u}=1 ;; 臨界點：帽頂與一整圈谷底
+> F_{\min}=-\frac{r^2}{4u}=-\frac14 ;; 谷底的高度，處處相同
+> \frac{\partial^2F}{\partial m_i\partial m_j}=(r+u|\mathbf m|^2)\,\delta_{ij}+2u\,m_im_j ;; Hessian
+> \mathbf m=0:\ (r,r)=(-1,-1) ;; 帽頂往每個方向都下坡，不穩定
+> |\mathbf m|=1:\ \text{徑向}\ -2r=2,\quad\text{切向}\ 0 ;; 谷底沿半徑方向是上坡，沿圓周方向完全平坦：Goldstone 模式
+> |\mathbf m|\propto(-r)^{1/2}\propto(T_c-T)^{\beta},\qquad\beta=\tfrac12 ;; 平均場的臨界指數
+! 帽子只畫一半，切面就是 $m$ 只有一個分量時的雙井。一顆球停在谷底，一顆立在帽頂。
+
+# walk017-33 翻面的磁鐵
+$L\times L$ 的 Ising 磁鐵用 Metropolis 演算法一次次掃描，每次掃描後記下磁化 $m(t)=\frac1{L^2}\sum_is_i$。$K=1/T$，$P(m)$ 是平衡時 $m$ 的分布。
+> \pi(s)=\pi(-s)\ \Rightarrow\ P(m)=P(-m),\qquad\langle m\rangle=0 ;; 全部翻面能量不變，所以有限的磁鐵平均磁化永遠是零
+> \frac{P(m\approx0)}{P(m_0)}\sim e^{-2L\sigma/T}\quad(T<T_c) ;; $\pm m_0$ 是 $P(m)$ 的兩個峰。要翻面必須先長出兩道橫貫的界面，每道長 $L$；$\sigma$ 是界面張力
+> \frac\sigma T=2K+\ln\tanh K ;; Onsager 的精確結果
+> \sigma=0\iff e^{-2K}=\tanh K\iff T=T_c ;; 臨界點就是界面不再花力氣的溫度
+> T=2:\quad\frac\sigma T=1+\ln\tanh\tfrac12=0.228 ;; 代入 $K=\frac12$
+> \tau_L\sim e^{2L\sigma/T}\ \Rightarrow\ \frac{\tau_8}{\tau_4}\sim e^{8\times0.228}\approx6 ;; 翻面的時間隨大小指數增長（只算指數部分，沒算前面的冪次）
+> L\to\infty:\ \tau_L\to\infty ;; 無限大的磁鐵永遠不翻面：這就是自發對稱破缺
+! 外圈 $L=8$、$T=2$ 難得翻一次，中圈 $L=4$、$T=2$ 常常翻，頂層 $T=3>T_c$ 只有一個以零為中心的寬峰，$m$ 繞著零起伏，典型大小約 0.4。每次開頁都重新模擬。
+
+# walk017-34 一峰分成兩峰
+$4\times4$ 週期方格的 Ising 模型：16 個自旋、32 條鍵，$M=\sum_is_i$ 是總磁化。把全部 $2^{16}=65536$ 個組態列出來，得到精確的
+$$ P_T(M)=\frac1Z\sum_{s:\,\sum s_i=M}\exp\Bigl(K\sum_{\langle ij\rangle}s_is_j\Bigr),\qquad K=\frac1T $$
+> P_T(M)=P_T(-M),\qquad M\in\{-16,-14,\ldots,16\} ;; 整體翻面對稱；每翻一個自旋 $M$ 變 2
+> P_\infty(M)=\frac1{2^{16}}\binom{16}{\frac{16+M}2} ;; $T\to\infty$ 時自旋獨立：一座鐘形的峰
+> \sum_{\langle ij\rangle}s_is_j=32-2B ;; $B$ 是兩端相反的鍵數
+> P_T(\pm16)=\frac{e^{32K}}Z,\qquad P_T(\pm14)=\frac{16\,e^{24K}}Z ;; 全部同向只有一種；翻一個自旋有 16 種，$B=4$
+> \frac{P_T(14)}{P_T(16)}=16\,e^{-8/T} ;; 能量與熵的拔河
+> \frac{P_T(14)}{P_T(16)}<1\iff T<\frac8{\ln16}=2.885 ;; 比這冷，最外緣 $M=\pm16$ 就高過旁邊
+> P_T(\pm16)\to\tfrac12\quad(T\to0) ;; 兩座尖峰各佔一半
+! $T$ 從 5（後）到 1.2（前）共 25 條剖面，亮線是無限大格子的 $T_c=2.269$。有限的格子沒有真正的相變，所以是平滑地分裂。
+
+# walk017-35 走滿甜甜圈
+$4\times4$ 的環面 $\mathbb Z_4\times\mathbb Z_4$，每格有四個鄰居。從原點出發、15 步走遍 16 格的自迴避漫步，就是固定起點的哈密頓路徑。
+> C_4\cong K_2\mathbin\square K_2,\qquad0,1,2,3\mapsto00,01,11,10 ;; 四格的環就是一個正方形，格雷碼給出座標（$\square$ 是圖的直積）
+> C_4\mathbin\square C_4\cong K_2\mathbin\square K_2\mathbin\square K_2\mathbin\square K_2=Q_4 ;; 所以 $4\times4$ 環面就是四維超立方體的邊
+> V=2^4=16,\qquad E=\frac{4\cdot16}2=32 ;; 每個頂點改一個位元，四個鄰居
+> \text{位元和的奇偶性每步改變}\ \Rightarrow\ \text{第 15 步與起點顏色相反} ;; 二部圖，8 黑 8 白，剛好夠交替走滿
+> |\operatorname{Aut}_0(Q_4)|=4!=24 ;; 保持原點不動的對稱是四個座標的排列
+> 5712=24\times238 ;; 對稱不會固定任何一條走滿的路徑，所以條數一定是 24 的倍數：本質上不同的有 238 條
+> 16\times5712=91392 ;; 不限定起點時，$Q_4$ 的有向哈密頓路徑總數
+! 5712 是把全部路徑列出來數得的。每次開頁從中均勻抽一條，格點依走到的順序亮起。
+
+# walk017-36 Goldstone 飛碟
+有序相的 $n$ 分量場 $\mathbf m(\mathbf x)=\mathbf M+\boldsymbol\sigma(\mathbf x)$，$|\mathbf M|^2=-r/u$，能量密度是
+$$ \mathcal H=\tfrac12|\nabla\mathbf m|^2+\tfrac r2|\mathbf m|^2+\tfrac u4|\mathbf m|^4 $$
+展開到 $\boldsymbol\sigma$ 的二次，波數 $q$ 的模式是 $\boldsymbol\sigma\cdot X\boldsymbol\sigma$。展品是殼 $\boldsymbol\sigma\cdot X\boldsymbol\sigma=1$，取 $r=-1$、$u=1$。
+> |\mathbf M+\boldsymbol\sigma|^4\ \ni\ 2|\mathbf M|^2|\boldsymbol\sigma|^2+4(\mathbf M\cdot\boldsymbol\sigma)^2 ;; 四次項裡 $\boldsymbol\sigma$ 的二次部分
+> X_{ij}=\frac{r+q^2+u|\mathbf M|^2}2\,\delta_{ij}+u\,M_iM_j ;; 收集二次項
+> X\,\mathbf e_\perp=\lambda_1\mathbf e_\perp,\quad\lambda_1=\frac{r+q^2+u|\mathbf M|^2}2=\frac{q^2}2 ;; 垂直於 $\mathbf M$ 的 $n-1$ 個方向，$r+u|\mathbf M|^2=0$
+> X\,\mathbf M=\lambda_2\mathbf M,\quad\lambda_2=\lambda_1+u|\mathbf M|^2=\frac{q^2}2+1 ;; 沿著 $\mathbf M$ 的方向
+> \text{半軸}:\quad\frac1{\sqrt{\lambda_1}}=\frac{\sqrt2}q,\qquad\frac1{\sqrt{\lambda_2}}=\frac{\sqrt2}{\sqrt{q^2+2}} ;; 橢球沿特徵向量的半徑
+> q\to0:\quad\frac1{\sqrt{\lambda_1}}\to\infty,\qquad\frac1{\sqrt{\lambda_2}}\to1 ;; 橫向越來越不費力：整體轉動 $\mathbf M$ 不花能量，這是 Goldstone 定理
+> \langle\sigma_\perp^2\rangle_q=\frac1{2\lambda_1}=\frac1{q^2}\ \Rightarrow\ \int\frac{d^dq}{q^2}\ \text{在}\ d\le2\ \text{發散} ;; 模式的機率權重是 $e^{-\boldsymbol\sigma\cdot X\boldsymbol\sigma}$（$k_BT$ 併入 $\mathcal H$）。二維以下漲落太大，連續對稱破不了（Mermin–Wagner）
+! 由內而外 $q^2=4,1,\tfrac12,\tfrac14$，橫向半軸是 0.71、1.41、2、2.83，縱向只有 0.58 到 0.94。
+
+# walk017-37 相關的漏斗
+在邊長 $L=32$ 的週期立方格子上（$V=L^3$），有序相的橫向與縱向傳播子之差，轉回實空間：
+$$ D(\boldsymbol\Delta)=\frac1V\sum_{\mathbf q\ne0}e^{i\mathbf q\cdot\boldsymbol\Delta}\left[\frac1{r+\hat q^2+u|\mathbf M|^2}-\frac1{r+\hat q^2+3u|\mathbf M|^2}\right],\qquad\hat q^2=\sum_i4\sin^2\frac{q_i}2 $$
+$q_i=2\pi n_i/L$、$n_i=0,\ldots,L-1$，$|\mathbf M|^2=-r/u$，$r=-1$、$u=1$。
+> r+u|\mathbf M|^2=0,\qquad r+3u|\mathbf M|^2=-2r=2 ;; 橫向沒有質量（Goldstone），縱向有
+> \frac1{\hat q^2}-\frac1{\hat q^2+2}=\frac2{\hat q^2(\hat q^2+2)} ;; 每個 $\mathbf q$ 的權重，處處為正
+> D(0)=\frac1V\sum_{\mathbf q\ne0}\frac2{\hat q^2(\hat q^2+2)}\ge|D(\boldsymbol\Delta)| ;; 權重為正，所以 $\boldsymbol\Delta=0$ 最深，數值是 0.105
+> \sum_{\boldsymbol\Delta}D(\boldsymbol\Delta)=0 ;; 沒有 $\mathbf q=0$ 的項，對整個立方格子的總和是零，所以遠處略為負（展品是 $\Delta_z=0$ 的切面）
+> \int\frac{d^3q}{(2\pi)^3}\frac{e^{i\mathbf q\cdot\boldsymbol\Delta}}{q^2+\kappa^2}=\frac{e^{-\kappa\Delta}}{4\pi\Delta} ;; 連續極限的 Yukawa 函數
+> D(\Delta)\approx\frac{1-e^{-\sqrt2\,\Delta}}{4\pi\Delta} ;; $1\ll\Delta\ll L$；縱向的部分指數消失
+> D(\Delta)\approx\frac1{4\pi\Delta} ;; 剩下長程的 $1/\Delta$，來自沒有質量的橫向模式
+! 漏斗深度就是 $D$。距離 0、1、2、4 的精確值是 0.105、0.058、0.032、0.013；4 處比 $\frac1{16\pi}=0.020$ 小，差別主要是有限大小造成的平移。
+
+# walk017-38 抽格之塔
+$N=2^k$ 個 Ising 自旋排成一圈，配分函數是
+$$ Z_N(K)=\sum_{s_1,\ldots,s_N=\pm1}\exp\Bigl(K\sum_{i=1}^Ns_is_{i+1}\Bigr),\qquad s_{N+1}=s_1 $$
+抽格（decimation）：把偶數位置的自旋加總掉，剩下的仍是一圈 Ising 自旋，只是耦合變了。
+> \sum_{s=\pm1}e^{Ks(s_1+s_2)}=2\cosh\bigl(K(s_1+s_2)\bigr)=A\,e^{K's_1s_2} ;; 要求加總後還是同樣的形式
+> 2\cosh2K=A\,e^{K'},\qquad2=A\,e^{-K'} ;; $s_1s_2=+1$ 與 $-1$ 兩種情形
+> A=2\sqrt{\cosh2K},\qquad K'=\tfrac12\ln\cosh2K ;; 相乘、相除
+> \tanh K'=\frac{\cosh2K-1}{\cosh2K+1}=\tanh^2K ;; 改用 $\tanh$ 就只是平方：$K>0$ 一定流向 0
+> Z_N(K)=A(K)^{N/2}\,Z_{N/2}(K') ;; 每抽掉一個自旋得到一個因子 $A$
+> Z_N(K_0)=2e^{K_k}\prod_{j=0}^{k-1}A(K_j)^{N/2^{j+1}} ;; $K_{j+1}=\frac12\ln\cosh2K_j$；抽到只剩一個自旋（和自己相連）
+> Z_N(K)=(2\cosh K)^N+(2\sinh K)^N ;; 與轉移矩陣的結果完全相同
+! $N=32$、$K_0=1$：$K$ 依序是 1、0.66、0.35、0.11、0.013、不到 $10^{-3}$。一維 Ising 在任何 $T>0$ 都流向無序，所以沒有有限溫度的相變。
+
+# walk017-39 重整化的沙漏
+不動點附近，把長度尺度放大 $e^\ell$ 倍時，兩個耦合常數的偏離 $\boldsymbol{\delta\kappa}=(\delta\kappa_1,\delta\kappa_2)$ 滿足線性方程（一個教學用的例子）：
+$$ \frac{d\,\boldsymbol{\delta\kappa}}{d\ell}=A\,\boldsymbol{\delta\kappa},\qquad A=\begin{pmatrix}1&2\\2&-2\end{pmatrix} $$
+> \det(A-\lambda I)=\lambda^2+\lambda-6=(\lambda-2)(\lambda+3)=0 ;; 特徵值 $2$ 與 $-3$
+> A\begin{pmatrix}2\\1\end{pmatrix}=2\begin{pmatrix}2\\1\end{pmatrix},\qquad A\begin{pmatrix}1\\-2\end{pmatrix}=-3\begin{pmatrix}1\\-2\end{pmatrix} ;; 兩個方向互相垂直（$A$ 對稱）
+> \boldsymbol{\delta\kappa}(\ell)=c_1e^{2\ell}\begin{pmatrix}2\\1\end{pmatrix}+c_2e^{-3\ell}\begin{pmatrix}1\\-2\end{pmatrix} ;; 相關方向放大、無關方向收縮
+> c_1=\frac{2\,\delta\kappa_1+\delta\kappa_2}5,\qquad c_2=\frac{\delta\kappa_1-2\,\delta\kappa_2}5 ;; 由起點投影（取 $\ell=0$）
+> c_1=0\iff2\,\delta\kappa_1+\delta\kappa_2=0 ;; 臨界面：只有這些起點流進不動點
+> |c_1|e^{2\ell^*}\sim1\ \Rightarrow\ \xi\sim e^{\ell^*}\sim|c_1|^{-1/2} ;; 偏離臨界面 $c_1$ 時，走到 $\ell^*$ 才離開不動點附近；長度尺度是 $e^\ell$
+> \nu=\frac1{\lambda_{\text{相關}}}=\frac12 ;; 相關長度的指數只由相關特徵值決定，這就是普適性
+! 往上是 $\ell$ 從 0 到 1，亮線是 $c_1=0$。每條流線先被壓向軸心，再沿 $(2,1)$ 甩開，合起來像沙漏。
+
+# walk017-40 Koch 風車
+Koch 曲線：從一條線段開始，每一代把每段的中間三分之一換成正三角形的兩邊。用複數寫，曲線 $\mathcal K$ 是滿足 $\mathcal K=\bigcup_{i=1}^4f_i(\mathcal K)$ 的唯一非空緊緻集合：
+$$ f_1=\tfrac z3,\quad f_2=\tfrac13+\tfrac{e^{i\pi/3}}3z,\quad f_3=\tfrac13+\tfrac{e^{i\pi/3}}3+\tfrac{e^{-i\pi/3}}3z,\quad f_4=\tfrac23+\tfrac z3 $$
+> N_g=4^g,\qquad s_g=3^{-g} ;; 第 $g$ 代的段數與每段長度
+> L_g=N_gs_g=\left(\frac43\right)^{\!g}\to\infty ;; 總長無限增加
+> 4\cdot\left(\frac13\right)^{\!D}=1\ \Rightarrow\ D=\frac{\ln4}{\ln3}=1.2619 ;; Moran 方程：四個縮小三倍的自己拼起來
+> L(s)=s^{1-D} ;; 用長 $s$ 的尺去量，量到的長度；尺越短、量得越長
+> R=N^{\nu}\,s,\qquad\nu=\frac1D=\frac{\ln3}{\ln4}=0.792 ;; 看成 $N=4^g$ 步的漫步，頭尾距離 $3^g$ 步，介於隨機漫步與直線之間
+> \text{面積}=\frac{\sqrt3}{36}\sum_{g\ge0}\left(\frac49\right)^{\!g}=\frac{\sqrt3}{20} ;; 每一代多出 $4^g$ 個面積縮小 $9$ 倍的三角形：長度無限，圍住的面積有限
+! 五片葉是第 1 到第 5 代，段數 4、16、64、256、1024。
+
+# walk017-41 重整化之樹
+$\phi^4$ 模型（場有 $n$ 個分量，這裡 $n=1$）在 $4-\epsilon$ 維的重整化群方程，$r$ 是質量項、$u$ 是四次耦合，$A=4(n+2)=12$、$B=4(n+8)=36$：
+$$ \frac{dr}{d\ell}=2r+\frac{A\,u}{1+r},\qquad\frac{du}{d\ell}=\epsilon\,u-\frac{B\,u^2}{(1+r)^2} $$
+展品取 $\epsilon=1$（三維）。
+> u^*=\frac{\epsilon(1+r^*)^2}B ;; 第二式為零、$u\ne0$
+> 2r^*+\frac{A\epsilon}B(1+r^*)=0\ \Rightarrow\ r^*=-\frac{A\epsilon}{2B+A\epsilon}=-\frac17,\quad u^*=\frac{4B\epsilon}{(2B+A\epsilon)^2}=\frac1{49} ;; 代入第一式：威爾森–費雪不動點
+> J=\begin{pmatrix}2-\frac{A\epsilon}B&\frac A{1+r^*}\\\frac{2Bu^{*2}}{(1+r^*)^3}&-\epsilon\end{pmatrix}=\begin{pmatrix}\frac53&14\\\frac1{21}&-1\end{pmatrix} ;; 在不動點線性化
+> \lambda^2-\tfrac23\lambda-\tfrac73=0\ \Rightarrow\ \lambda_\pm=\frac{1\pm\sqrt{22}}3=1.897,\ -1.230 ;; 一個相關方向、一個無關方向
+> |\delta|\,e^{\lambda_+\ell^*}\sim1\ \Rightarrow\ \ell^*\approx\frac{\ln(1/|\delta|)}{1.897} ;; 起點偏離臨界值 $\delta$ 時，大約在這個高度離開主幹（差一個常數）
+> \nu=\frac1{\lambda_+},\qquad\lambda_+=2-\frac{n+2}{n+8}\,\epsilon+O(\epsilon^2) ;; 對小 $\epsilon$ 展開，得到 $\epsilon$ 展開的一階結果
+> \nu\approx\frac12+\frac{n+2}{4(n+8)}\,\epsilon=0.583\quad(n=1,\ \epsilon=1) ;; 三維 Ising 的精確數值是 0.630，平均場是 0.5
+! 兩束樹枝從 $u_0=0.002$ 與 0.04 出發，$\delta=\pm10^{-1},\ldots,\pm10^{-6}$，每小十倍，分枝就高 $\frac{\ln10}{1.897}=1.21$。
+
+# walk017-42 熵的螺旋
+簡諧阱裡的跑-轉粒子：方向 $\sigma=\pm1$ 以速率 $\alpha/2$ 翻轉，另有熱雜訊 $D$，
+$$ dx=(\sigma w-kx)\,dt+\sqrt{2D}\,dW,\qquad S(t)=\frac1D\int_0^t(\sigma w-kx)\circ dx $$
+$S$ 是沿軌跡累加的熵（$\circ$ 是 Stratonovich 積分）。參數 $w=k=1$、$\alpha=2$、$D=0.2$。
+> \frac{P[x\text{ 正放}\mid x(0)]}{P[x\text{ 倒放}\mid x(t)]}=e^{S(t)} ;; 熵的意義：固定方向的歷程、各自給定起點，正放影片比倒放可能多少倍
+> \int_0^t(\sigma w-kx)\circ dx=w\int_0^t\sigma\circ dx-\frac k2\bigl[x(t)^2-x(0)^2\bigr] ;; 彈簧的部分是全微分，長時間沒有貢獻
+> \langle\dot S\rangle=\frac wD\langle\sigma\,\dot x\rangle=\frac wD\bigl(w-k\langle\sigma x\rangle\bigr) ;; $\sigma^2=1$，雜訊與 $\sigma$ 獨立
+> \frac d{dt}\langle\sigma x\rangle=w-k\langle\sigma x\rangle-\alpha\langle\sigma x\rangle ;; 翻轉速率 $\alpha/2$，每翻一次 $\sigma x$ 改變 $-2\sigma x$
+> \langle\sigma x\rangle=\frac w{k+\alpha} ;; 穩定態
+> \langle\dot S\rangle=\frac{w^2}D\left(1-\frac k{k+\alpha}\right)=\frac{\alpha\,w^2}{D\,(k+\alpha)} ;; 平均熵產生率
+> =\frac{2\cdot1}{0.2\cdot3}=\frac{10}3>0 ;; 永遠為正：這個粒子不斷消耗能量，不在平衡
+! 往上是時間（到 8），離軸遠近是 $x$，角度正比於 $S(t)$，白線以平均速率 $\frac{10}3$ 轉。每次開頁都重新抽一條軌跡。
+
+# walk017-43 積掉殼層
+重整化群的一步，縮小成兩個變數：$s$ 是留下的、$S'$ 是殼層裡要積掉的。
+$$ \mathcal H(s,S')=\tfrac12rs^2+us^4+\tfrac12(r+1)S'^2+6us^2S'^2,\qquad r=0.2,\ u=0.01 $$
+> \int_{-\infty}^\infty dS'\,e^{-\frac12(r+1+12us^2)S'^2}=\sqrt{\frac{2\pi}{r+1+12us^2}} ;; 固定 $s$，對 $S'$ 是高斯積分
+> A=\sqrt{\frac{2\pi}{r+1}},\qquad\mathcal H'(s)=\tfrac12rs^2+us^4+\tfrac12\ln\!\left(1+\frac{12us^2}{1+r}\right) ;; 把與 $s$ 無關的部分提出來
+> Z=\iint e^{-\mathcal H}\,ds\,dS'=A\int e^{-\mathcal H'(s)}ds ;; 積掉一個變數，配分函數不變
+> \tfrac12\ln(1+y)=\tfrac12y-\tfrac14y^2+\cdots,\qquad y=\frac{12us^2}{1+r} ;; 展開
+> r'=r+\frac{12u}{1+r},\qquad u'=u-\frac{36u^2}{(1+r)^2} ;; 比較 $s^2$ 與 $s^4$：正是「重整化之樹」裡 $A=12$、$B=36$ 的來源
+> Z=9.0517=2.2882\times3.9558 ;; 二重積分與 $A$ 乘單重積分，數值相同
+! 地形是 $e^{-\mathcal H}$，光線是固定 $s$ 的切片；上方瓷片的高度正比於每片的面積 $A\,e^{-\mathcal H'(s)}$。
+
+# walk017-44 光錐
+跑-轉粒子以速率 $v$ 前進、以速率 $\alpha/2$ 翻轉方向，到處都有陷阱，以速率 $\gamma$ 被捕。$R(x,t)$、$L(x,t)$ 是還在動、正往右與往左跑的機率密度，$P=R+L$；$t=0$ 時從 $x=0$ 出發，左右各半：$R=L=\frac12\delta(x)$。展品取 $\alpha=2$、$v=1$、$\gamma=\tfrac14$。
+$$ \partial_tR=-v\,\partial_xR-\tfrac\alpha2(R-L)-\gamma R,\qquad\partial_tL=v\,\partial_xL+\tfrac\alpha2(R-L)-\gamma L $$
+> R=e^{-\gamma t}\tilde R,\quad L=e^{-\gamma t}\tilde L ;; 捕獲與位置無關，提出來之後剩下自由的跑-轉（電報方程，翻轉率 $\alpha/2$）
+> P=e^{-(\gamma+\frac\alpha2)t}\left\{\frac{\delta(x-vt)+\delta(x+vt)}2+\frac\alpha{4v}\left[I_0(\zeta)+\frac{vt}{\Delta}\,I_1(\zeta)\right]\right\} ;; $\Delta=\sqrt{v^2t^2-x^2}$、$\zeta=\frac{\alpha\Delta}{2v}$，後半在 $|x|<vt$
+> \int P\,dx=e^{-\gamma t},\qquad\text{每道波前的權重}=\tfrac12e^{-(\gamma+\frac\alpha2)t} ;; 存活率，以及從沒翻轉也沒被捕的機率
+> \bar P(x)=\int_0^\infty P\,dt:\qquad v^2\bar P''=\gamma(\alpha+\gamma)\,\bar P-(\alpha+\gamma)\,\delta(x) ;; 方程對時間積分
+> \gamma\bar P(x)=\frac1{2\lambda}\,e^{-|x|/\lambda},\qquad\lambda=\frac v{\sqrt{\gamma(\alpha+\gamma)}} ;; 被捕位置的分布是雙邊指數
+> \lambda=\frac1{\sqrt{\frac14\cdot\frac94}}=\frac43 ;; 平均跑這麼遠才被捕
+! 往上是時間，厚度是 $P$ 的連續部分，兩緣光管的粗細是波前的權重。
+
+# walk017-45 十五種配對
+三個四次片段（fragment）各伸出兩條殼層腳，共六條，兩兩相接。每種接法把片段串成幾個環，環的大小記成一個分割。展品是全部 15 種。
+> (2n-1)!!=5\cdot3\cdot1=15\quad(n=3) ;; 第一條腳有 5 個對象，下一條有 3 個
+> \rho_m=2^{m-1}(m-1)! ;; 把 $m$ 個片段串成一個環：從第一個片段的一條固定的腳出發繞一圈，其餘 $m-1$ 個有 $(m-1)!$ 種次序、各有 2 種方向，每種接法恰好數到一次（$\rho_1=1$）
+> \rho_1=1,\quad\rho_2=2,\quad\rho_3=8 ;; 小的例子
+> 1+\binom32\rho_2\rho_1+\rho_3=1+6+8=15 ;; $(1,1,1)$、$(2,1)$、$(3)$ 三層
+> \exp\Bigl(\sum_{m\ge1}\rho_m\frac{x^m}{m!}\Bigr)=\exp\Bigl(-\tfrac12\ln(1-2x)\Bigr)=\frac1{\sqrt{1-2x}} ;; 所有配對等於把環任意組合
+> \frac1{\sqrt{1-2x}}=\sum_n(2n-1)!!\,\frac{x^n}{n!} ;; 係數吻合，對任意 $n$ 都成立
+> \sum_{\text{配對}}N^{\#\text{環}}=N^3+6N^2+8N=N(N+2)(N+4)=\langle|\mathbf S|^6\rangle ;; 每個環給一個分量數 $N$：$N$ 分量高斯向量的六階動差
+! 取對數只留下單一個環的 $\rho_m$（連通圖展開），所以有效能量裡只需要算底層那 8 種。
+
+# walk017-46 鐘、平、U
+簡諧阱裡的跑-轉粒子，沒有熱雜訊：$\dot x=\sigma w-kx$，$\sigma=\pm1$ 以速率 $\alpha/2$ 翻轉。$R(x)$、$L(x)$ 是穩定態裡往右與往左的密度，$P=R+L$。它永遠走不出 $|x|<\xi=w/k$。
+> \frac d{dx}\bigl[(w-kx)R\bigr]=-\tfrac\alpha2(R-L),\qquad\frac d{dx}\bigl[(-w-kx)L\bigr]=\tfrac\alpha2(R-L) ;; 穩定態的守恆方程
+> (w-kx)\,R=(w+kx)\,L ;; 相加積分：總流量是零
+> R=\frac{w+kx}{2w}P,\qquad L=\frac{w-kx}{2w}P ;; 靠近右牆的多半往右跑
+> \frac d{dx}\bigl[(w^2-k^2x^2)P\bigr]=-\alpha k\,x\,P ;; 代回第一式
+> P(x)=C\left(1-\frac{x^2}{\xi^2}\right)^{\!\frac\alpha{2k}-1} ;; 對 $(w^2-k^2x^2)P$ 分離變數
+> C=\frac{k\,\Gamma\!\left(\frac12+a\right)}{\sqrt\pi\,w\,\Gamma(a)},\quad a=\frac\alpha{2k},\qquad\langle x^2\rangle=\frac{w^2}{k(k+\alpha)} ;; Beta 積分
+> \alpha<2k:\ \text{U 形},\qquad\alpha=2k:\ P=\frac1{2\xi},\qquad\alpha>2k:\ \text{鐘形} ;; 指數的正負決定粒子擠在牆邊還是中央
+! 八片繞軸，$w=k=1$，$\alpha=0.6,0.9,1.4,2,2.8,4,5.6,8$。亮線是全平的 $\alpha=2$；$\alpha<2$ 時密度在牆邊發散，畫到上限為止。
+
+# walk017-47 陷阱環
+跑-轉粒子從 $x=0$ 出發，速率 $v$、翻轉速率 $\alpha/2$。陷阱只在 $a\le|x|<b$，在裡面以速率 $\gamma$ 被捕。展品取 $\alpha=v=\gamma=1$、$a=\lambda$、$b=4\lambda$。
+> \bar R(x)=\int_0^\infty R\,dt,\quad\bar L(x)=\int_0^\infty L\,dt,\quad\bar P=\bar R+\bar L ;; $R$、$L$ 是還沒被捕、正往右與往左跑的機率密度；對時間積分，看一個粒子一生在各處待多久
+> v(\bar R-\bar L)'=-\gamma(\bar R+\bar L),\qquad v(\bar R+\bar L)'=-(\alpha+\gamma)(\bar R-\bar L) ;; 陷阱區內的方程
+> \bar P''=\frac{\gamma(\alpha+\gamma)}{v^2}\bar P=\frac{\bar P}{\lambda^2},\qquad\lambda=\frac v{\sqrt{\gamma(\alpha+\gamma)}}=\frac1{\sqrt2} ;; 在陷阱裡深入一個 $\lambda$，剩下約 $1/e$
+> P(\text{穿過陷阱環})\sim e^{-(b-a)/\lambda}=e^{-3}>0 ;; 環有限寬，總有人溜到外面（只看指數部分）
+> D=\frac{v^2}\alpha,\qquad P(\text{外面的人到時刻 }t\text{ 還沒回來})\approx\frac{\ell}{\sqrt{\pi Dt}} ;; $\ell$ 是與 $t$ 無關的長度。外面沒有陷阱，長時間是一維擴散：必定回來，但等很久
+> S(t)\sim t^{-1/2},\qquad\varphi(t)=-S'(t)\sim t^{-3/2} ;; 存活率由這些人決定
+> P(\text{終究被捕})=1,\qquad\langle t\rangle=\int_0^\infty S(t)\,dt=\infty ;; 每個人都會被捕，平均時間卻是無限大
+! 24 個粒子各佔一片經過軸的平面，時間往上到 4。線停在光珠處就是被捕。每次開頁都重新抽。
+
+# walk017-48 收斂的花瓶
+簡諧阱裡有熱雜訊的跑-轉粒子：$dx=(\sigma w-kx)\,dt+\sqrt{2D}\,dW$，$\sigma=\pm1$ 以速率 $\alpha/2$ 翻轉。$R$、$L$ 是往右與往左的密度，穩定態的 $P=R+L$ 與 $\Delta=R-L$ 滿足
+$$ 0=\partial_x(kxP-w\Delta)+D\,P'',\qquad0=\partial_x(kx\Delta-wP)+D\,\Delta''-\alpha\Delta $$
+用 Hermite 函數 $\psi_n(y)=e^{-y^2/2}He_n(y)$、$y=x\sqrt{k/D}$ 展開；$He_0=1$、$He_1=y$、$He_{n+1}=y\,He_n-n\,He_{n-1}$。
+> k\,\partial_x(x\psi_n)+D\,\psi_n''=-nk\,\psi_n,\qquad\partial_x\psi_n=-\sqrt{\frac kD}\,\psi_{n+1} ;; $\psi_n$ 是簡諧阱擴散的特徵函數，微分讓 $n$ 加 1（撇號是對 $x$ 微分）
+> P=\sum_np_n\psi_n,\qquad\Delta=\sum_nq_n\psi_n ;; 代入兩個方程，比較 $\psi_n$ 的係數
+> n\,p_n=\frac w{\sqrt{kD}}\,q_{n-1},\qquad\left(n+\frac\alpha k\right)q_n=\frac w{\sqrt{kD}}\,p_{n-1} ;; 兩組係數互相推進：$P$ 只有偶數項、$\Delta$ 只有奇數項
+> p_n=\sqrt{\frac k{2\pi D}}\,\prod_{j=1}^n\frac{w/\sqrt{kD}}{j+\frac\alpha k\,[j\,\text{奇}]}\quad(n\ \text{偶}) ;; $p_0$ 由 $\int P\,dx=1$ 定出（$n\ge1$ 的 $\psi_n$ 積分為零）；$n$ 奇時 $p_n=0$，同一個乘積給的是 $q_n$。$[j\,\text{奇}]$ 在 $j$ 是奇數時為 1，否則為 0
+> P(x)=\sqrt{\frac k{2\pi D}}\,e^{-y^2/2}\sum_{n\,\text{偶}}He_n(y)\prod_{j=1}^n\frac{w/\sqrt{kD}}{j+\frac\alpha k\,[j\,\text{奇}]} ;; 完整的級數，對任何 $D>0$ 都收斂
+> P(0)\approx1.2616\left(1-\frac{10}{3\cdot2}\right)=-0.841 ;; 只加到 $n=2$：$w^2/kD=10$、$He_2(0)=-1$，機率竟然是負的
+> P(0)=1.262,\ -0.841,\ 2.313,\ -1.442,\ \ldots\ \to\ 0.499 ;; $D$ 越小，擺盪越大、越晚才收斂
+! 這裡 $w=k=1$、$\alpha=2$、$D=0.1$。由下往上 $N=0,2,\ldots,30$，每一圈的半徑是一個常數加上與部分和成正比的量，$x$ 從 $-2$ 到 2 繞一周。
+
+# walk017-49 從亂到齊
+$N$ 隻細菌在邊長 $L$ 的週期方盒裡，方向 $\theta_i$、速率 $v_0$。每一步，正在游的細菌向鄰居對齊：
+$$ \theta_i\leftarrow\arg\bigl[(1-w)e^{i\theta_i}+w\,m_i\bigr]+\eta\,U_i,\qquad m_i=\frac1{n_i}\sum_{|\mathbf r_j-\mathbf r_i|<1}e^{i\theta_j} $$
+$n_i$ 是距離 1 以內、正在游的細菌數（含自己），$U_i$ 在 $[-\frac12,\frac12]$ 均勻。每步另以機率 $(1-w)p_0$ 開始翻滾，停 4 步轉到隨機的新方向。接著沒在翻滾的細菌前進一步：$\mathbf r_i\leftarrow\mathbf r_i+v_0(\cos\theta_i,\sin\theta_i)$（週期邊界）。序參數是 $\varphi=\bigl|\frac1N\sum_ie^{i\theta_i}\bigr|$。
+> \langle\varphi^2\rangle=\frac1{N^2}\sum_{i,j}\langle e^{i(\theta_i-\theta_j)}\rangle=\frac1N ;; 起始方向獨立均勻，只剩 $i=j$
+> P(\varphi>s)\approx e^{-Ns^2},\qquad\langle\varphi\rangle\approx\frac12\sqrt{\frac\pi N}=0.072 ;; $N=150$：亂向時的 $\varphi$ 不是 0，而是 $1/\sqrt N$ 的量級；開始對齊後很快變大
+> \langle e^{i\eta U}\rangle=\frac{\sin(\eta/2)}{\eta/2}=0.9933\quad(\eta=0.4) ;; 雜訊每步造成的損失
+> \delta\theta'=(1-w)\,\delta\theta+\eta U\ \Rightarrow\ \langle\delta\theta^2\rangle=\frac{\eta^2/12}{1-(1-w)^2}=0.0139 ;; 對齊之後，每隻偏離群體方向的程度
+> p=(1-w)p_0=0.02,\qquad f=\frac{4p}{1+4p}=0.074 ;; 翻滾中的比例：平均游 $1/p$ 步、停 4 步
+> \varphi_\infty\approx(1-f)\,e^{-\langle\delta\theta^2\rangle/2}=0.926\times0.993\approx0.92 ;; 粗估：翻滾的不計，其餘幾乎同向；群體若還沒併成一群會更低
+! 這裡 $N=150$、$L=12$、$w=0.8$、$v_0=0.15$、$p_0=0.1$，共 300 步。$\varphi$ 的精確值沒有公式，曲線是模擬的結果，每次開頁都重新模擬。
+
+# walk017-50 捕獲的時刻
+跑-轉粒子從 $x=0$ 出發（速率 $v$、翻轉速率 $\alpha/2$），在陷阱區以速率 $\gamma$ 被捕。$S(t)$ 是存活率，$\varphi(t)=-S'(t)$ 是捕獲時間的密度。三圈是陷阱遍布、只在 $|x|\ge a$、只在 $a\le|x|<b$。
+下面推導中圈的平均捕獲時間。$T_\pm(x)$ 是在 $x$、正往右或往左跑的粒子還要多久被捕，$s=\frac12(T_++T_-)$，$g=\frac12(T_+-T_-)$。
+> \pm v\,T_\pm'+\tfrac\alpha2(T_\mp-T_\pm)-\gamma(x)\,T_\pm=-1 ;; 往後看一小段時間 $dt$
+> v\,g'-\gamma(x)\,s=-1,\qquad v\,s'-\bigl(\alpha+\gamma(x)\bigr)g=0 ;; 相加、相減
+> |x|<a:\quad g=-\frac xv,\qquad s=s_0-\frac{\alpha x^2}{2v^2} ;; 沒有陷阱，$\gamma(x)=0$，$g$ 是奇函數
+> x>a:\quad s=\frac1\gamma+C\,e^{-(x-a)/\lambda},\qquad\lambda=\frac v{\sqrt{\gamma(\alpha+\gamma)}} ;; 陷阱區裡，趨近處處有陷阱時的 $1/\gamma$
+> \frac av=\frac{v\,C}{\lambda(\alpha+\gamma)}\ \Rightarrow\ C=\frac av\sqrt{\frac{\alpha+\gamma}\gamma} ;; $g$ 在 $x=a$ 連續
+> \langle t\rangle=s_0=\frac1\gamma+\frac{\alpha a^2}{2v^2}+\frac av\sqrt{\frac{\alpha+\gamma}\gamma} ;; $s$ 在 $x=a$ 連續
+> =1+\frac14+1=\frac94\quad\left(\alpha=v=\gamma=1,\ a=\tfrac1{\sqrt2}\right) ;; 代入展品的數值
+> \varphi_{\text{內}}(t)=\gamma e^{-\gamma t},\quad\langle t\rangle=\frac1\gamma=1;\qquad\varphi_{\text{外}}(t)\sim t^{-3/2},\quad\langle t\rangle=\infty ;; 內圈處處有陷阱；外圈有人溜出 $b$ 之外，見「陷阱環」
+! 中圈與外圈在 $t<a/v$ 時都是 0，因為還沒人走到陷阱。外圈的 $b=4a$，過了 $t=b/v$ 又落下一階。圖釘標在平均時間。

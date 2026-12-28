@@ -1,0 +1,118 @@
+# walk017-01 傅立葉的豎琴
+$C(N;d)$ 是 $N$ 步的 $\pm1$ 漫步停在 $d$ 的走法數。它可以寫成傅立葉積分：
+$$ C(N;d)=\int_{-\pi}^{\pi}\frac{dq}{2\pi}\,e^{-iqd}\,(2\cos q)^N $$
+展品把積分換成 $M$ 個等距取樣點 $q_k=-\pi+2\pi k/M$ 的平均，一項一項在複數平面上頭尾相接。要證的是：只要 $M>N+|d|$，這個離散和就完全等於積分，沒有誤差。
+> (2\cos q)^N=(e^{iq}+e^{-iq})^N=\sum_{d'}C(N;d')\,e^{iqd'} ;; 展開後每一項就是一條漫步
+> \int_{-\pi}^{\pi}\frac{dq}{2\pi}\,e^{iq(d'-d)}=\delta_{d'd} ;; 正交性，只留下終點是 $d$ 的，積分公式得證
+> \frac1M\sum_{k=0}^{M-1}e^{iq_km}=\begin{cases}(-1)^m&M\mid m\\0&M\nmid m\end{cases} ;; 等比級數；$e^{-i\pi m}=(-1)^m$ 來自起點 $-\pi$
+> \frac1M\sum_{k=0}^{M-1}e^{-iq_kd}(2\cos q_k)^N=\sum_{d'\equiv d\,(M)}(-1)^{d'-d}\,C(N;d') ;; 取樣太少時，相隔 $M$ 的終點會混進來（混疊）
+> |d'-d|\le N+|d|<M\ \Rightarrow\ d'=d ;; 取樣夠密，就只剩 $d'=d$ 一項
+> C(10;d)=\binom{10}{\frac{10+d}2}=1,10,45,120,210,252,\ldots ;; 每條鏈的終點
+! 每條鏈取 $M=2(N+|d|)+2$ 個點，一步往上一格。$d$ 與 $-d$ 的鏈互為鏡像，終點相同。
+
+# walk017-02 偏心硬幣的帆
+正面機率 $p$ 的硬幣擲 $N$ 次，恰得 $n$ 次正面的機率是
+$$ B_n(p)=\binom Nn\,p^n(1-p)^{N-n} $$
+當成 $p$ 的函數，它就是 Bernstein 多項式。展品是 $N=12$、$n=0,\ldots,12$ 的 13 面帆。
+> \sum_{n=0}^NB_n(p)=\bigl(p+(1-p)\bigr)^N=1 ;; 同一個 $p$ 的 13 個高度加起來永遠是 1
+> B_n'(p)=B_n(p)\,\frac{n-Np}{p(1-p)} ;; 取對數再微分
+> 0<p<1,\ 0<n<N:\quad B_n'(p)=0\iff p=\frac nN ;; 帆頂的位置（$n=0,N$ 時最大值在端點，仍是 $p=n/N$）：最可能擲出 $n$ 次的硬幣，就是最大概似估計
+> \langle n\rangle=p\,\frac{\partial}{\partial p}(p+r)^N\Big|_{r=1-p}=Np ;; 先對 $p$ 微分，再令 $r=1-p$
+> \langle n^2\rangle-\langle n\rangle^2=Np(1-p) ;; 同樣微分兩次；$p=\frac12$ 最散
+> \int_0^1B_n(p)\,dp=\binom Nn\frac{n!\,(N-n)!}{(N+1)!}=\frac1{N+1} ;; Beta 積分：每面帆的面積都是 $\frac1{13}$
+! 亮線是公平硬幣 $p=\tfrac12$，切過 13 面帆得到二項分布 $\binom{12}n/4096$。
+
+# walk017-03 成對的指標
+$\Delta_1,\ldots,\Delta_N$ 獨立，各以機率 $\tfrac12$ 取 $\pm1$，$x=\sum_i\Delta_i$。四階動差是四重和
+$$ \langle x^4\rangle=\sum_{i,j,k,l=1}^N\langle\Delta_i\Delta_j\Delta_k\Delta_l\rangle $$
+展品標出讓平均不為零的指標組 $(i,j,k,l)$，$N=6$。
+> \langle\Delta_a^m\rangle=\frac{1+(-1)^m}2 ;; 偶數次方是 1，奇數次方平均為 0
+> \langle\Delta_i\Delta_j\Delta_k\Delta_l\rangle=\prod_a\frac{1+(-1)^{m_a}}2 ;; $m_a$ 是指標 $a$ 出現的次數：只有每個都出現偶數次才是 1
+> \langle\Delta_i\Delta_j\Delta_k\Delta_l\rangle=\delta_{ij}\delta_{kl}+\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk}-2\,\delta_{ij}\delta_{jk}\delta_{kl} ;; 三種兩兩配對；全部相同時算了三次，扣掉兩次
+> \langle x^4\rangle=3N^2-2N ;; 每種配對 $N^2$ 項，全同的 $N$ 項
+> 3\cdot6^2-2\cdot6=96=6+3\cdot30 ;; 中軸 6 顆，三片鰭各 $6\cdot5=30$ 顆
+> \frac{\langle x^4\rangle}{\langle x^2\rangle^2}=3-\frac2N\ \to\ 3 ;; $\langle x^2\rangle=N$，極限正是常態分布的值
+! 空間裡的三個座標是 $(i,j,k)$，$l$ 由它們唯一決定。灰點的 $i,j,k$ 三者互異，貢獻是 0。
+
+# walk017-04 勒壤德的塔
+勒壤德多項式 $P_n(x)$ 由生成函數定義：
+$$ G(x,z)=\frac1{\sqrt{1-2xz+z^2}}=\sum_{n\ge0}P_n(x)\,z^n $$
+第 $n$ 層盤子在方向 $\theta$ 的半徑是 $1.45+0.8\,P_n(\cos\theta)$，$n=0,\ldots,8$。
+> \frac1{\sqrt{1-t}}=\sum_{k\ge0}\frac1{4^k}\binom{2k}k\,t^k,\qquad t=z(2x-z) ;; 二項級數
+> t^k=\sum_{j=0}^k\binom kj(-1)^j(2x)^{k-j}z^{k+j} ;; 展開 $(2x-z)^k$
+> P_n(x)=\sum_{j=0}^{\lfloor n/2\rfloor}\frac{(-1)^j}{4^{n-j}}\binom{2n-2j}{n-j}\binom{n-j}j(2x)^{n-2j} ;; 收集 $z^n$：$k=n-j$
+> G(1,z)=\frac1{1-z},\quad G(-1,z)=\frac1{1+z}\ \Rightarrow\ P_n(1)=1,\ P_n(-1)=(-1)^n ;; 塔的一側全齊，另一側交替
+> (1-2xz+z^2)\,\frac{\partial G}{\partial z}=(x-z)\,G ;; 對 $z$ 微分
+> (n+1)P_{n+1}=(2n+1)\,x\,P_n-n\,P_{n-1} ;; 比較 $z^n$ 的係數，得到三項遞迴
+> \int_{-1}^1G(x,z)\,G(x,w)\,dx=\frac1{\sqrt{zw}}\ln\frac{1+\sqrt{zw}}{1-\sqrt{zw}}=\sum_{n\ge0}\frac{2}{2n+1}(zw)^n ;; 直接積分（$0<z,w<1$），結果只跟乘積 $zw$ 有關
+> \int_{-1}^1P_nP_m\,dx=\frac{2}{2n+1}\,\delta_{nm} ;; 比較 $z^nw^m$ 的係數得到正交；$P_n$ 與所有更低次的多項式正交，所以在 $(-1,1)$ 內恰有 $n$ 個單根
+! 每個根 $x=\cos\theta$ 對應兩個方向 $\pm\theta$，所以第 $n$ 層有 $2n$ 顆亮珠。
+
+# walk017-05 面心立方的光球
+面心立方（FCC）格子的最近鄰是 $(\pm1,\pm1,0)$ 與它的排列，共 12 個。$C(N;\mathbf r)$ 是 $N$ 步從原點走到 $\mathbf r$ 的走法數：
+$$ C(N;\mathbf r)=\sum_{\mathbf s}C(N-1;\mathbf r-\mathbf s),\qquad C(0;\mathbf r)=\delta_{\mathbf r,0} $$
+> \chi(\mathbf q)=\sum_{\mathbf s}e^{i\mathbf q\cdot\mathbf s}=X_1X_2+X_1X_3+X_2X_3,\qquad X_i=2\cos q_i ;; 結構函數：四個符號組合剛好分解
+> C(N;\mathbf r)=\int\frac{d^3q}{(2\pi)^3}\,e^{-i\mathbf q\cdot\mathbf r}\,\chi(\mathbf q)^N ;; 每走一步乘一次 $\chi$
+> \int\frac{dq}{2\pi}X^{m}=\binom m{m/2}\ (m\ \text{偶}),\qquad0\ (m\ \text{奇}) ;; 一維回到原點的走法數
+> C(5;0)=\sum_{a+b+c=5}\frac{5!}{a!\,b!\,c!}\,\bigl\langle X_1^{a+b}\bigr\rangle\bigl\langle X_2^{a+c}\bigr\rangle\bigl\langle X_3^{b+c}\bigr\rangle ;; 多項式展開
+> a,b,c\ \text{全為奇數}\ \Rightarrow\ \{a,b,c\}=\{3,1,1\} ;; 三個指數都要是偶數
+> C(5;0)=3\cdot\frac{5!}{3!}\cdot\binom42\binom42\binom21=3\cdot20\cdot72=4320 ;; 三種排法，每種指數是 4、4、2
+> 1+\sum_{k=1}^5(10k^2+2)=561 ;; 能到的格點：一層層的立方八面體殼
+! 全部 $12^5=248832$ 條走法分給 561 個格點，亮度取 $\ln C$。
+
+# walk017-06 布里淵區的零面
+簡單立方格子的結構函數是六個最近鄰的相位和
+$$ \chi(\mathbf q)=\sum_{\mathbf s}e^{i\mathbf q\cdot\mathbf s}=2(\cos q_x+\cos q_y+\cos q_z),\qquad\mathbf q\in[-\pi,\pi]^3 $$
+展品是 $\chi=0$ 的曲面。它與 Schwarz P 極小曲面有相同的對稱與拓樸，形狀非常接近，但不完全相等（極小曲面的平均曲率處處為零，這一張只是近似）。
+> \chi(\mathbf q)=6-|\mathbf q|^2+O(q^4) ;; 中心附近：最大值 6，等值面是球
+> \chi\bigl(\mathbf q+(\pi,\pi,\pi)\bigr)=-\chi(\mathbf q) ;; 平移半個週期就變號，所以零面把布里淵區分成全等的兩半
+> \nabla\chi=-2(\sin q_x,\sin q_y,\sin q_z)=0\iff q_i\in\{0,\pi\} ;; $q_i=-\pi$ 與 $\pi$ 視為同一點（布里淵區是環面），臨界點只有 8 個
+> \chi=6,\ 2\,(\times3),\ -2\,(\times3),\ -6 ;; 臨界值都不是 0，所以零面處處光滑
+> \chi_E\bigl(\{\chi\ge0\}\bigr)=1-3=-2 ;; Morse 理論：一個最大值給一顆球，三個值為 2 的鞍點各接一條管子（$\chi_E$ 是歐拉數）
+> \chi_E(\{\chi=0\})=2\cdot(-2)=-4=2-2g\ \Rightarrow\ g=3 ;; 邊界的歐拉數是兩倍：每個週期裡虧格 3
+! 它也是半滿的緊束縛模型的費米面。零面以內 $\chi>0$，長波長的漫步在那一邊；八個角的 $\chi=-6$ 對應每步都變號的模式。
+
+# walk017-07 柯西的海膽
+三維 Cauchy 步伐是 $\mathbf w=r_0\,\mathbf Z/|W|$，$\mathbf Z$ 是三個、$W$ 是一個獨立的標準常態變數。展品是 400 個這樣的步伐從同一點射出，$r_0=1$。
+> p(\mathbf r\mid |W|=w)=\left(\frac{w}{\sqrt{2\pi}\,r_0}\right)^{\!3}e^{-w^2r^2/2r_0^2}\quad(w>0) ;; 固定 $|W|$ 就是寬度 $r_0/w$ 的高斯
+> p(\mathbf r)=\int_0^\infty\frac{2\,e^{-w^2/2}}{\sqrt{2\pi}}\,p(\mathbf r\mid |W|=w)\,dw=\frac{r_0}{\pi^2(r^2+r_0^2)^2} ;; 用 $\int_0^\infty w^3e^{-\lambda w^2/2}dw=2/\lambda^2$
+> P(|\mathbf w|\le R)=\int_0^R4\pi r^2p\,dr=\frac2\pi\left(\arctan u-\frac u{1+u^2}\right),\quad u=\frac R{r_0} ;; 對半徑積分
+> P(|\mathbf w|>R)\approx\frac{4r_0}{\pi R}\quad(R\gg r_0)\ \Rightarrow\ \langle|\mathbf w|\rangle=\infty ;; 尾巴太長，連平均步長都不存在
+> P=\tfrac12\ \Rightarrow\ R=2.264\,r_0,\qquad P(|\mathbf w|>10r_0)=0.126 ;; 解第 3 式得到中位數與長刺的比例
+> \langle e^{i\mathbf q\cdot\mathbf w}\rangle=\bigl\langle e^{-r_0^2q^2/2W^2}\bigr\rangle=e^{-r_0|\mathbf q|} ;; 先對 $\mathbf Z$ 平均，再對 $W$
+> \bigl\langle e^{i\mathbf q\cdot(\mathbf w_1+\cdots+\mathbf w_N)}\bigr\rangle=e^{-Nr_0|\mathbf q|} ;; 走 $N$ 步還是同一種分布，寬度是 $N$ 倍而不是 $\sqrt N$ 倍
+! 亮圈的半徑是中位數。伸到玻璃前的刺被截斷，端點換成亮珠。每次開頁都重新抽。
+
+# walk017-08 維度的分水嶺
+$u_n$ 是第 $n$ 步在原點的機率，$f_n$ 是第 $n$ 步第一次回到原點的機率。$N$ 步內從沒回家的機率是
+$$ P_N=1-\sum_{n=1}^Nf_n $$
+> u_n=\sum_{k=1}^nf_k\,u_{n-k}\quad(n\ge1),\qquad u_0=1 ;; 更新方程：看第一次回家在什麼時候
+> U(s)=\sum_nu_ns^n,\quad F(s)=\sum_nf_ns^n\ \Rightarrow\ F(s)=1-\frac1{U(s)} ;; 卷積變乘法
+> P_\infty=1-F(1)=\frac1{U(1)} ;; 會不會永遠不回家，只看 $\sum u_n$ 收不收斂
+> d=1:\ U=\frac1{\sqrt{1-s^2}},\quad P_{2m}=\frac1{4^m}\binom{2m}m\approx\frac1{\sqrt{\pi m}}\to0 ;; $\sum_NP_Ns^N=\frac{1-F}{1-s}=\frac{1+s}{\sqrt{1-s^2}}$
+> d=2:\ u_{2m}\approx\frac1{\pi m}\ \Rightarrow\ \sum_{n\le N}u_n\approx\frac{\ln N}\pi,\quad P_N\approx\frac\pi{\ln N+c}\to0 ;; 還是發散，但只有對數那麼慢（$c$ 是常數）
+> d=3:\ U(1)=\int_{[-\pi,\pi]^3}\frac{d^3q}{(2\pi)^3}\frac1{1-\frac13(\cos q_x+\cos q_y+\cos q_z)}=1.51639 ;; Watson 積分，收斂
+> P_\infty^{(3)}=\frac1{1.51639}=0.6595 ;; 三維有三分之二的漫步永遠不回家
+! 繞一圈的角度是 $\ln N$，到 4000 步。亮珠標在 10、100、1000 步。二維在 4000 步時還有 0.28，因為 $\ln N$ 長得很慢。
+
+# walk017-09 不回家的火山口
+方格上 $D_N(\mathbf r)$ 是 $N$ 步走到 $\mathbf r$、途中（包括終點）從未回到原點的走法數；$D_N=\sum_{\mathbf r}D_N(\mathbf r)$ 是總數。$W_N(\mathbf r)$ 是沒有限制的走法數。
+$$ D_{t+1}(\mathbf r)=(1-\delta_{\mathbf r,0})\sum_{\mathbf s}D_t(\mathbf r-\mathbf s),\qquad D_0(\mathbf r)=\delta_{\mathbf r,0} $$
+> W_N(\mathbf r)=\sum_{k=0}^NW_k(0)\,D_{N-k}(\mathbf r) ;; 看最後一次離開原點是第 $k$ 步
+> \sum_NW_N(\mathbf r)z^N=\Bigl(\sum_kW_k(0)z^k\Bigr)\Bigl(\sum_ND_N(\mathbf r)z^N\Bigr) ;; 卷積變乘法
+> \sum_ND_Nz^N=\frac1{(1-4z)\,W(z)},\qquad W(z)=\sum_m\binom{2m}m^{\!2}z^{2m} ;; 對 $\mathbf r$ 求和：不受限的總數是 $4^N$
+> D_1,D_2,D_3,D_4=4,\,12,\,48,\,172 ;; 展開 $\frac{1}{(1-4z)(1+4z^2+36z^4+\cdots)}$
+> W(z)\approx\frac1\pi\ln\frac{8}{1-4z}\quad(z\to\tfrac14) ;; 完全橢圓積分 $\frac2\pi K(4z)$ 的對數奇點
+> \frac{D_N}{4^N}\approx\frac{\pi}{\ln N+c}\ \to\ 0 ;; 比例只以對數的速度消失
+> \frac{D_{40}}{4^{40}}=0.471,\qquad D_{40}\approx5.69\times10^{23} ;; 第 40 步的精確計數
+! 網高是 $D_{40}(\mathbf r)$，只畫半徑 14 以內、與 40 同奇偶的格點。原點是 0，成了火山口。
+
+# walk017-10 三維的足跡
+簡單立方格子上的隨機漫步，每步均勻走向 6 個鄰居之一。$R_n$ 是前 $n$ 步踏過的不同格點數（含起點）。每塊瓷方塊是一個踏過的格點。
+> R_n=\sum_{k=0}^n\mathbf 1\{\mathbf r_k\ne\mathbf r_j,\ \forall j<k\} ;; 第 $k$ 步踏上新格點才加 1
+> P(\mathbf r_k\ \text{是新的})=P(\mathbf r_k-\mathbf r_j\ne0,\ \forall j<k)=P_k ;; 把時間倒過來看：等於 $k$ 步內從不回到起點的機率
+> \mathbb E[R_n]=\sum_{k=0}^nP_k ;; 「維度的分水嶺」裡的 $P_k$
+> \lim_{n\to\infty}\frac{\mathbb E[R_n]}n=P_\infty=\frac1G ;; $P_k$ 遞減到極限
+> G=\sum_nu_n=\frac{\sqrt6}{32\pi^3}\,\Gamma\!\left(\tfrac1{24}\right)\Gamma\!\left(\tfrac5{24}\right)\Gamma\!\left(\tfrac7{24}\right)\Gamma\!\left(\tfrac{11}{24}\right)=1.51639 ;; Watson 積分的封閉形式
+> \frac{\mathbb E[R_n]}n\to0.6595,\qquad\sqrt{\mathbb E[|\mathbf r_n|^2]}=\sqrt n ;; 三步裡約有兩步踏上新地
+! 走 $n=800$ 步，沿位置共變異矩陣最大的特徵向量立起來。重複踏過的格點畫得比較大。每次開頁都重新抽。

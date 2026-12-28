@@ -24,6 +24,7 @@ To run it offline, download [`index.html`](index.html) and open it: nothing to i
 - **Two rows of the five Platonic solids** in their own cases.
 - **A drained glass tank** in the middle. Seven large walk017 pieces stand on its floor, each with a plaque on a stone stele. A door with sliding glass leaves and a flight of steps lead in.
 - **Click to fly, click to read**: aim at any piece and click, and the camera flies to its front. Paths that cross the glass hop over the rim. Click once more there and a placard beside the piece says what it shows.
+- **The full definition**: the placard's button opens a sheet with the piece's exact definition and a step-by-step derivation (in Traditional Chinese). The formulas are written in LaTeX and set by the browser itself, through a small converter to MathML, with no library.
 - **Different every visit**: the 21 pieces drawn at random (walks, trees, magnets, swarms) get a new seed each time the page opens. `H` shows the seed; add `?seed=` and that number to the address to see the same ones again.
 - **A soundscape** made up live as you listen.
 
@@ -41,7 +42,8 @@ To run it offline, download [`index.html`](index.html) and open it: nothing to i
 | Down / up | `Q` / `E` |
 | Faster | Hold `Shift` |
 | Fly to a piece | Aim the crosshair at it and click |
-| Read about a piece | Click it from in front of it; click again, or walk away, to close |
+| Read about a piece | Click it from in front of it (this frees the mouse); click again, press `Esc`, or walk away, to close |
+| See its full definition | The button on that placard |
 | Viewpoints | `1` to `6` round the tank, `7` out in the hall |
 | Menu | `Esc` |
 | Sound on / off | `M` |
@@ -75,6 +77,7 @@ npm run build
 | [`source/src/quality.js`](source/src/quality.js) | Detail levels |
 | [`source/src/math.js`](source/src/math.js) | Noise, random numbers and mesh helpers |
 | [`source/catalog.json`](source/catalog.json) | Every piece's category. It is built into `index.html` as readable JSON (`script#catalog`), and can be changed in either; in the browser's console, `museum.groups()` lists the pieces by category |
+| [`source/definitions`](source/definitions) | Every piece's definition and derivation, as text with LaTeX formulas: `# id title`, then the definition, `> formula ;; reason` for each step and `! remark`. They are built into `index.html` as they are (`script#defs`); the build stops at a formula it cannot set |
 | [`source/template.html`](source/template.html) | The page around the scene: loading bar, menu and labels |
 | [`tools/tour`](tools/tour) | Tools that record a tour video of the museum |
 

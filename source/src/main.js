@@ -524,13 +524,25 @@ const facing = () => {
 };
 const aimAt = (u, v) => { const i = pickAt(u, v); return i < 0 ? facing() : i; };
 // the placard with what piece i is about (-1: put away); introI: the one it is up for, readI: the last one read, until the
-// camera leaves it
-const pn = $('n'), [pnT, pnF, pnD, pnC] = pn.children, TAP = mob ? 'Tap' : 'Click';
-let introI = -1, readI = -1;
+// camera leaves it. While it is up the mouse is free, to click its button: that puts up the sheet with the full definition
+// in its place (the page's script#defs, from source/definitions; tex.js sets the formulas)
+const pn = $('n'), [pnT, pnF, pnD, pnB, pnC] = pn.children, sheet = $('r'), [shX, shT, shF, shD] = sheet.children, TAP = mob ? 'Tap' : 'Click';
+let introI = -1, readI = -1, freed = false, DEFS;
 pnC.textContent = TAP + ' to close';
 function intro(i) {
-  if (i >= 0) { [pnT.textContent, pnF.textContent, pnD.textContent] = EXT[i]; readI = i; }
-  introI = i; pn.className = i < 0 ? '' : 'on';
+  const was = introI; introI = i; sheet.className = canvas.className = ''; pn.className = i < 0 ? '' : 'on';
+  if (i >= 0) {
+    [pnT.textContent, pnF.textContent, pnD.textContent] = EXT[i]; readI = i;
+    DEFS ||= texDefs($('defs').textContent); pnB.hidden = !DEFS.has(EXC[i].id);
+    if (document.pointerLockElement) { freed = true; document.exitPointerLock(); }
+  } else if (was >= 0) { if (sheet.contains(document.activeElement)) document.activeElement.blur(); if (!menu && !mob) capture(); }
+}
+function define() {
+  const { title, def, steps, note } = DEFS.get(EXC[introI].id);
+  shT.textContent = title; shF.textContent = EXT[introI][1];
+  shD.innerHTML = `<h3>定義</h3>${def.map(texLine).join('')}<h3>推導</h3><ol>${steps.map(([f, why]) => `<li><div>${texMath(f, true)}</div>${why && `<p>${texText(why)}</p>`}</li>`).join('')}</ol>`
+    + (note.length ? `<h3>這件展品</h3>${note.map((l) => `<p>${texText(l)}</p>`).join('')}` : '');
+  pn.className = ''; sheet.className = 'on'; canvas.className = 'r'; sheet.scrollTop = 0; sheet.focus({ preventScroll: true });
 }
 // a click or tap on piece i (or on nothing, -1): fly to it, or from in front of it read about it; again to put that away.
 // On the way to a piece, clicks on it change nothing
@@ -627,7 +639,7 @@ const key = (e, v) => {
     default: if (v && !e.repeat) {
       if (e.code === 'KeyH') { hud = !hud; hTot = 0; hPer = 1e9; info.textContent = ''; }
       else if (e.code === 'KeyM') mute();
-      else if (e.code === 'Escape') ui(true);
+      else if (e.code === 'Escape') { if (introI >= 0) intro(-1); else ui(true); }
       else if (e.code >= 'Digit1' && e.code <= 'Digit7') { flyEnd(); lookAt(...(e.code === 'Digit7' ? HALLV : POSES[e.code.charCodeAt(5) - 49])); }
     }
   }
@@ -640,10 +652,11 @@ const capture = () => { sound(); const p = canvas.requestPointerLock({ unadjuste
 // a click on a piece (at the crosshair while the mouse is captured, else under the cursor); a double click counts once
 canvas.addEventListener('click', (e) => {
   const free = document.pointerLockElement !== canvas;
-  if (!menu && e.detail < 2) act(free ? aimAt(e.clientX / innerWidth, e.clientY / innerHeight) : hov);
-  if (free) capture();
+  if (!menu && e.detail < 2) act(canvas.className ? -1 : free ? aimAt(e.clientX / innerWidth, e.clientY / innerHeight) : hov);
+  if (free && introI < 0) capture();
 });
-pn.onclick = () => { intro(-1); if (!mob) capture(); };
+pn.onclick = () => intro(-1); shX.onclick = () => intro(-1);
+pnB.onclick = (e) => { e.stopPropagation(); if (introI >= 0) define(); };
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } else if (!mob) { mu = e.clientX / innerWidth; mv = e.clientY / innerHeight; }
 });
@@ -652,7 +665,7 @@ addEventListener('blur', release);
 // a quick tap (one finger, hardly moved) is a click
 const touch = (e) => {
   e.preventDefault(); sound(); mu = -1; tN = e.touches.length; if (tN > 1) tTap = false;
-  if (!tN && tTap && performance.now() - tT0 < 350) act(aimAt(tU, tV));
+  if (!tN && tTap && performance.now() - tT0 < 350) act(canvas.className ? -1 : aimAt(tU, tV));
   let f = null, first = false; for (let i = 0; i < tN; i++) if (e.touches[i].identifier === tId) f = e.touches[i];
   if (!f) { tId = -1; if (tN) { f = e.touches[0]; tId = f.identifier; first = true; } }
   if (f) {
@@ -686,7 +699,8 @@ const go = () => {
 bDive.onclick = go; $('o').onclick = () => ui(true);
 // detail buttons: the current level is lit, the others reload the page with theirs
 $('q').querySelectorAll('button').forEach((b, i) => { if (i === 2 - LV) b.className = 'on'; else b.onclick = () => { keep('museum', 2 - i); location.reload(); }; });
-document.addEventListener('pointerlockchange', () => ui(!document.pointerLockElement));
+// (the mouse let go for the placard's sake leaves the scene as it is; caught late, with a placard up, it is let go again)
+document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement; if (l && introI >= 0) { freed = true; document.exitPointerLock(); return; } if (!l && freed) body.className = menu ? 'm' : 'g'; else ui(!l); freed = false; });
 
 // draw the first frame and wait for the GPU to finish it (pipelines get compiled on first use) before the reveal
 lookAt(...HALLV);

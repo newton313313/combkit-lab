@@ -1,0 +1,123 @@
+# walk017-11 鏡子迴廊
+$f_N(x)$ 是從 $x_0$ 出發、走 $N$ 步停在 $x$，而且從沒碰到牆 $0$ 與 $L$ 的走法數；$C(N;d)=\binom N{(N+d)/2}$ 是沒有牆時的走法數。
+$$ f_{N+1}(x)=f_N(x-1)+f_N(x+1)\ (0<x<L),\qquad f_N(0)=f_N(L)=0,\qquad f_0(x)=\delta_{x,x_0} $$
+> f_N(x)=\sum_{k=-\infty}^{\infty}\bigl[C(N;x-x_0-2kL)-C(N;x+x_0-2kL)\bigr] ;; 猜測：在 $2kL+x_0$ 放正的鏡像源，在 $2kL-x_0$ 放負的
+> C(N+1;d)=C(N;d-1)+C(N;d+1) ;; 每一項都滿足遞迴，和也滿足
+> f_N(-x)=\sum_k\bigl[C(N;x+x_0+2kL)-C(N;x-x_0+2kL)\bigr]=-f_N(x) ;; $C(N;-d)=C(N;d)$，再把 $k$ 換成 $-k$，所以 $f_N(0)=0$
+> f_N(x+2L)=f_N(x)\ \Rightarrow\ f_N(L)=f_N(-L)=-f_N(L)=0 ;; 週期 $2L$ 加上奇函數，另一面牆也是零
+> 0<x<L:\ f_0(x)=\delta_{x,x_0} ;; 其他鏡像源都在牆外，起點正確，所以這就是唯一解
+> f_N(x)=\frac2L\sum_{m=1}^{L-1}\sin\frac{\pi mx_0}L\,\sin\frac{\pi mx}L\left(2\cos\frac{\pi m}L\right)^{\!N} ;; 同一個解的駐波寫法：$\sin\frac{\pi mx}L$ 是遞迴的特徵向量
+> \sum_x\frac{f_N(x)}{2^N}\approx c_N\left(\cos\frac\pi L\right)^{\!N} ;; 走很久以後只剩 $m=1$ 與 $m=L-1$ 兩個 $|\cos|$ 最大的模態，存活率指數衰減；$c_N$ 只看 $N$ 的奇偶（這裡約 1.07 與 1.05）
+! 這裡 $L=16$、$x_0=5$、$N=60$。最前排是 $f_{60}(x)$，後面六排是真正的源與最近的五個鏡像源各自的二項分布，正的朝上、負的朝下。
+
+# walk017-12 落在牆上的流線
+牆在 $x=0$ 會吸收走路人，點 $\mathbf l=(l,0,0)$ 每單位時間放進一人。穩定態的濃度（擴散係數取 1）滿足
+$$ -\nabla^2c=\delta^3(\mathbf r-\mathbf l)\ (x>0),\qquad c\big|_{x=0}=0,\qquad c\to0\ (|\mathbf r|\to\infty) $$
+流線是沿著 $-\nabla c$ 的曲線。
+> -\nabla^2\frac1{4\pi|\mathbf r-\mathbf l|}=\delta^3(\mathbf r-\mathbf l) ;; 沒有牆時的解
+> c(\mathbf r)=\frac1{4\pi}\left(\frac1{|\mathbf r-\mathbf l|}-\frac1{|\mathbf r+\mathbf l|}\right) ;; 牆後放一個負的鏡像，牆上兩個距離相等，恰好抵消
+> J(\rho)=\frac{\partial c}{\partial x}\Big|_{x=0}=\frac{l}{2\pi(l^2+\rho^2)^{3/2}} ;; 離垂足 $\rho$ 處，每單位面積落到牆上的人流
+> \int_0^\infty2\pi\rho\,J(\rho)\,d\rho=1 ;; 放進去的人全部落在牆上
+> \int_0^{\rho}2\pi\rho'J\,d\rho'=1-\frac l{\sqrt{l^2+\rho^2}}=\frac12\ \Rightarrow\ \rho=\sqrt3\,l ;; 一半的人落在這個半徑以內
+> \cos\theta_+-\cos\theta_-=\text{常數} ;; 流線方程：$\theta_\pm$ 是從 $\pm\mathbf l$ 看過去、與 $x$ 軸的夾角（兩個點源的流量函數相減）
+> \frac l{\sqrt{l^2+\rho^2}}=\frac{1-\cos\alpha}2 ;; 從源頭以角度 $\alpha$ 出發的流線落在 $\rho$ 處；起點方向均勻取，每條流線就帶走同樣多的人
+! 這裡 $l=0.75$，牆是石盤，下面是鏡子裡的另一半。$\alpha\to0$ 的流線落在無窮遠，畫到玻璃前就淡出。
+
+# walk017-13 帳篷屋頂
+一維漫步，牆 $0$ 與 $L$ 會吸收，每一步在 $x_0$ 放進一個走路人。穩定態時站在 $x$ 的平均人數 $w(x)$ 滿足
+$$ w(x)=\tfrac12w(x-1)+\tfrac12w(x+1)+\delta_{x,x_0},\qquad w(0)=w(L)=0 $$
+> w(x+1)-2w(x)+w(x-1)=-2\,\delta_{x,x_0} ;; 離開 $x_0$ 的地方二階差分為零，所以兩側都是直線
+> w(x)=\begin{cases}A\,x&x\le x_0\\B\,(L-x)&x\ge x_0\end{cases} ;; 已經滿足兩面牆的條件
+> A\,x_0=B\,(L-x_0),\qquad A+B=2 ;; 在 $x_0$ 處相接，而且斜率掉了 2
+> A=\frac{2(L-x_0)}L,\quad B=\frac{2x_0}L ;; 解聯立
+> w(x_0)=\frac{2x_0(L-x_0)}L\le\frac L2 ;; 屋脊的高度，中央最高
+> \sum_xw(x)=x_0(L-x_0) ;; 三角形面積：屋裡的總人數，也等於一個人平均走幾步才撞牆
+> \tfrac12w(L-1)=\frac{x_0}L ;; 每步撞上右牆的人數，就是從 $x_0$ 出發先到 $L$ 的機率
+! 這裡 $L=16$，$x_0=1,\ldots,15$ 各一頂帳篷，最高的是 $w(8)=8$。
+
+# walk017-14 晶格裡的穩定態
+簡單立方格子，每一步在原點放進一個走路人。穩定態時站在 $\mathbf r=(n_1,n_2,n_3)$ 的平均人數是格林函數
+$$ G(\mathbf r)=\sum_{N=0}^\infty P_N(\mathbf r),\qquad G(\mathbf r)-\frac16\sum_{\mathbf s}G(\mathbf r+\mathbf s)=\delta_{\mathbf r,0} $$
+$P_N(\mathbf r)$ 是第 $N$ 步在 $\mathbf r$ 的機率。
+> G(\mathbf r)=\int_{[-\pi,\pi]^3}\frac{d^3q}{(2\pi)^3}\frac{e^{i\mathbf q\cdot\mathbf r}}{1-\frac13(\cos q_1+\cos q_2+\cos q_3)} ;; 傅立葉轉換，再加總等比級數
+> \frac1\Lambda=3\int_0^\infty e^{-3\Lambda y}dy,\qquad3\Lambda=3-\sum_i\cos q_i ;; 把分母搬進指數，三個方向就分開了
+> \int_{-\pi}^\pi\frac{dq}{2\pi}\,e^{iqn+y\cos q}=I_n(y) ;; 修正 Bessel 函數的定義
+> G(\mathbf r)=3\int_0^\infty e^{-3y}\,I_{n_1}(y)\,I_{n_2}(y)\,I_{n_3}(y)\,dy ;; 三維積分變成一維，展品就是這樣算的
+> e^{-y}I_n(y)\approx\frac{e^{-n^2/2y}}{\sqrt{2\pi y}}\quad(y\ \text{大}) ;; 遠處只看大 $y$
+> G(\mathbf r)\approx3\int_0^\infty\frac{e^{-r^2/2y}}{(2\pi y)^{3/2}}dy=\frac3{2\pi r} ;; 和靜電位一樣按 $1/r$ 衰減
+> G(0)=1.51639,\qquad G(1,0,0)=G(0)-1=0.51639 ;; 後者直接來自原點處的方程
+! 畫 $|n_i|\le3$ 的格點，切掉 $n_1,n_2,n_3$ 全為正的一角以便看見核心；方塊邊長正比於 $(G(\mathbf r)/G(0))^{0.6}$，亮度取 $\ln G$。
+
+# walk017-15 電報的光錐
+粒子以速率 $v$ 在直線上跑，方向以每單位時間 $\gamma$ 的速率翻轉。$R(x,t)$、$L(x,t)$ 是往右跑與往左跑的機率密度，$P=R+L$，$J=v(R-L)$：
+$$ \partial_tR=-v\,\partial_xR-\gamma R+\gamma L,\qquad\partial_tL=v\,\partial_xL+\gamma R-\gamma L $$
+起始時粒子在原點，往左往右各半：$R(x,0)=L(x,0)=\tfrac12\delta(x)$，所以 $P=\delta(x)$、$J=0$。
+> \partial_tP=-\partial_xJ,\qquad\partial_tJ=-v^2\partial_xP-2\gamma J ;; 兩式相加、相減
+> \partial_t^2P+2\gamma\,\partial_tP=v^2\partial_x^2P ;; 消去 $J$：電報方程，介於波動與擴散之間
+> \hat P(k,t)=e^{-\gamma t}\left[\cosh\omega t+\frac\gamma\omega\sinh\omega t\right],\qquad\omega=\sqrt{\gamma^2-v^2k^2} ;; 傅立葉轉換後是二階常微分方程，起始 $\hat P=1$、$\partial_t\hat P=0$
+> P=\frac{e^{-\gamma t}}2\bigl[\delta(x-vt)+\delta(x+vt)\bigr]+\frac{\gamma e^{-\gamma t}}{2v}\left[I_0(\gamma s)+\frac{t\,I_1(\gamma s)}s\right],\quad s=\sqrt{t^2-\frac{x^2}{v^2}} ;; 反轉：第一項從沒轉向，第二項在光錐 $|x|<vt$ 裡面
+> \int_{-vt}^{vt}P_{\text{連續}}\,dx=1-e^{-\gamma t} ;; 至少轉過一次的機率，加上尖峰合起來是 1
+> \langle x^2\rangle=\frac{v^2}\gamma\left(t-\frac{1-e^{-2\gamma t}}{2\gamma}\right) ;; 由 $-\partial_k^2\hat P$ 在 $k=0$ 的值
+> \langle x^2\rangle\approx v^2t^2\ (\gamma t\ll1),\qquad\langle x^2\rangle\approx\frac{v^2}\gamma\,t\ (\gamma t\gg1) ;; 先像子彈，後像擴散
+! 這裡 $v=\gamma=1$，時間到 4。地形是連續部分，兩排光梳是尖峰的權重 $e^{-t}/2$（與地形不同比例）。
+
+# walk017-16 跑一跑、轉個彎
+三維的跑-轉粒子：以速率 $v$ 直線前進，每單位時間以速率 $\gamma$ 轉向，新方向在球面上均勻抽取，與舊方向無關。展品取 $v=\gamma=1$、$t=3$。
+> P(\text{到時刻 }t\text{ 還沒轉向})=e^{-\gamma t} ;; 轉向是 Poisson 過程；這些粒子恰在 $r=vt$ 的球面上
+> \langle\mathbf v(t_1)\cdot\mathbf v(t_2)\rangle=v^2e^{-\gamma|t_1-t_2|} ;; 中間只要轉過一次，平均就是零
+> \langle r^2\rangle=\int_0^t\!\!\int_0^t\langle\mathbf v(t_1)\cdot\mathbf v(t_2)\rangle\,dt_1dt_2 ;; 位移是速度的積分
+> \langle r^2\rangle=\frac{2v^2}{\gamma^2}\bigl(\gamma t-1+e^{-\gamma t}\bigr) ;; 積分結果，和維度無關
+> \langle r^2\rangle\to\frac{2v^2}\gamma\,t=6Dt\ \Rightarrow\ D=\frac{v^2}{3\gamma} ;; 時間長了就是普通擴散
+> \tilde P(k,s)=\frac{g}{1-\gamma g},\qquad g(k,s)=\frac1{vk}\arctan\frac{vk}{s+\gamma} ;; 整個分布的傅立葉–拉普拉斯轉換：$g$ 是一段直線飛行對方向的平均，$\gamma g$ 每轉一次乘一次
+> t=3:\ e^{-3}=0.0498,\qquad\sqrt{\langle r^2\rangle}=\sqrt{2(2+e^{-3})}=2.02 ;; 展品的數值
+! 畫出 28 條路徑；地上的環是兩萬個粒子離起點的距離分布，最外圈是從沒轉向的那 5%。每次開頁都重新抽。
+
+# walk017-17 從針到雙角
+有慣性的漫步：第一步左右各半，之後每一步以機率 $Q$ 重複上一步的方向，以 $1-Q$ 反向。$L_n(x)$、$R_n(x)$ 是第 $n$ 步在 $x$、而且最後一步向左或向右的機率：
+$$ L_{n+1}(x)=Q\,L_n(x+1)+(1-Q)R_n(x+1),\qquad R_{n+1}(x)=(1-Q)L_n(x-1)+Q\,R_n(x-1) $$
+第 $n$ 步是 $\xi_n=\pm1$（向右為 $+1$），$N$ 步後的位置是 $x_N=\xi_1+\cdots+\xi_N$。
+> \langle\xi_n\xi_{n+1}\rangle=Q-(1-Q)=2Q-1\equiv\rho ;; 相鄰兩步同向是 $+1$、反向是 $-1$
+> \langle\xi_i\xi_j\rangle=\rho^{|i-j|} ;; 馬可夫鏈：同向與反向一步一步相乘
+> \langle x_N^2\rangle=N+2\sum_{m=1}^{N-1}(N-m)\,\rho^m ;; 相距 $m$ 的步有 $N-m$ 對
+> \langle x_N^2\rangle=N\,\frac{1+\rho}{1-\rho}-\frac{2\rho(1-\rho^N)}{(1-\rho)^2} ;; 加總等比級數
+> \frac{\langle x_N^2\rangle}N\to\frac{1+\rho}{1-\rho}=\frac Q{1-Q} ;; $Q=\frac12$ 是普通漫步，$Q\to1$ 發散
+> P(x_N=\pm N)=\tfrac12Q^{N-1} ;; 一次都沒轉彎；$Q=0.97$、$N=12$ 時每邊 0.358，就是兩隻角
+> P(x_{12}=0)\to1\quad(Q\to0) ;; 每一步都反向，來回抖動，走偶數步必回原點：一根針
+! 八排由 $Q=0.05$ 到 0.97，長條下段（青）是 $L_{12}(x)$、上段（洋紅）是 $R_{12}(x)$。
+
+# walk017-18 特徵值的酒杯
+有慣性的漫步在傅立葉空間每走一步乘一次轉移矩陣（分量是最後一步向左、向右）：
+$$ M(q)=\begin{pmatrix}Q\,e^{-iq}&(1-Q)\,e^{-iq}\\(1-Q)\,e^{iq}&Q\,e^{iq}\end{pmatrix} $$
+展品畫它的兩個特徵值 $\lambda_\pm(q)$ 在複數平面上的位置，高度是 $Q$。
+> \operatorname{tr}M=2Q\cos q,\qquad\det M=Q^2-(1-Q)^2=2Q-1 ;; 行列式與 $q$ 無關
+> \lambda^2-2Q\cos q\,\lambda+(2Q-1)=0 ;; 特徵方程
+> \lambda_\pm=Q\cos q\pm\sqrt{(1-Q)^2-Q^2\sin^2q} ;; 解二次式，用 $Q^2\cos^2q-(2Q-1)=(1-Q)^2-Q^2\sin^2q$
+> |\sin q|>\frac{1-Q}Q\ \Rightarrow\ \lambda_-=\overline{\lambda_+} ;; 根號裡變負，成為共軛複數；$Q\le\frac12$ 時不會發生
+> |\lambda_\pm|^2=\lambda_+\lambda_-=2Q-1 ;; 所以複數特徵值都在半徑 $\sqrt{2Q-1}$ 的圓上，疊起來就是酒杯
+> \lambda_+(q)=1-\frac{Q}{1-Q}\,\frac{q^2}2+O(q^4) ;; 小 $q$：長時間仍是擴散，寬度與「從針到雙角」一致
+> \lambda_-(0)=2Q-1 ;; 方向記憶每步的衰減因子，也就是 $\rho$
+! 每一層 $q$ 從 0 走到 $\pi$，顏色漸變。瓷杯面是 $r=\sqrt{2Q-1}$。
+
+# walk017-19 漫步的橢球
+$N$ 步的漫步有 $N+1$ 個點 $\mathbf r_0,\ldots,\mathbf r_N$，質心是 $\bar{\mathbf r}$。迴轉半徑張量是
+$$ T=\frac1{N+1}\sum_{i=0}^N(\mathbf r_i-\bar{\mathbf r})(\mathbf r_i-\bar{\mathbf r})^{\mathsf T} $$
+它的特徵值 $R_1^2\ge R_2^2\ge R_3^2$ 是主迴轉半徑的平方，特徵向量是三根主軸。有同樣張量的均勻橢球，半軸記作 $a_i$，體積 $\mathcal V$，$x_1$ 是沿第一主軸的座標。
+> R^2=\operatorname{tr}T=R_1^2+R_2^2+R_3^2 ;; 整體的迴轉半徑
+> T=\frac1{2(N+1)^2}\sum_{i,j}(\mathbf r_i-\mathbf r_j)(\mathbf r_i-\mathbf r_j)^{\mathsf T} ;; 展開 $\bar{\mathbf r}$，改寫成兩兩的差
+> \langle(\mathbf r_i-\mathbf r_j)(\mathbf r_i-\mathbf r_j)^{\mathsf T}\rangle=\frac{|i-j|}3\,I ;; 中間隔 $|i-j|$ 步，三個方向平均分攤
+> \sum_{i,j=0}^N|i-j|=\frac{N(N+1)(N+2)}3 ;; 數一數距離
+> \langle R^2\rangle=\frac{N(N+2)}{6(N+1)}\approx\frac N6 ;; $N=1000$ 時是 166.8
+> \langle T\rangle=\frac{\langle R^2\rangle}3\,I ;; 平均之後是圓的，但每一條漫步都不圓：平均 $R_1^2:R_2^2:R_3^2\approx12:2.7:1$（模擬）
+> \frac1{\mathcal V}\int_{\text{橢球}}x_1^2\,d^3x=\frac{a_1^2}5=R_1^2\ \Rightarrow\ a_i=\sqrt5\,R_i ;; 選一個實心橢球，讓它的張量與漫步相同
+! 展品是 1000 步的立方格子漫步，最長的主軸立起來，光圈是半軸 $\sqrt5R_i$ 的橢球。每次開頁都重新抽。
+
+# walk017-20 棒、盤、球
+一條漫步的迴轉半徑張量有特徵值 $\lambda_1\ge\lambda_2\ge\lambda_3\ge0$，$S=\lambda_1+\lambda_2+\lambda_3$。$d$ 是空間維度（這裡 3）。只看形狀、不看大小時，定義三個重心座標
+$$ a=\frac{\lambda_1-\lambda_2}S,\qquad b=\frac{2(\lambda_2-\lambda_3)}S,\qquad c=\frac{3\lambda_3}S $$
+> a+b+c=\frac{\lambda_1-\lambda_2+2\lambda_2-2\lambda_3+3\lambda_3}S=1,\qquad a,b,c\ge0 ;; 所以每個形狀是三角形裡的一點
+> \frac{(\lambda_1,\lambda_2,\lambda_3)}S=a\,(1,0,0)+b\left(\tfrac12,\tfrac12,0\right)+c\left(\tfrac13,\tfrac13,\tfrac13\right) ;; 任何形狀都是棒、盤、球的混合，三個頂點就是純粹的這三種
+> \mathcal A=\frac{(\lambda_1-\lambda_2)^2+(\lambda_2-\lambda_3)^2+(\lambda_3-\lambda_1)^2}{2S^2} ;; 非球度：球是 0，棒是 1
+> \mathcal A=1-\frac{3(\lambda_1\lambda_2+\lambda_2\lambda_3+\lambda_3\lambda_1)}{S^2} ;; 展開平方
+> \mathcal A=a^2+\tfrac12ab+\tfrac14b^2 ;; 用 $\lambda_1-\lambda_2=aS$、$\lambda_2-\lambda_3=\frac12bS$ 代入
+> 1-\frac{3\langle\lambda_1\lambda_2+\lambda_2\lambda_3+\lambda_3\lambda_1\rangle}{\langle S^2\rangle}\ \to\ \frac{2(d+2)}{5d+4}\Big|_{d=3}=\frac{10}{19} ;; 很長的漫步的已知精確值：平均下來明顯偏離球形
+! 兩萬條 100 步的漫步，塔高是落在每個小三角形裡的條數。多半靠近「棒」那一角：典型的漫步像雪茄，不像球。

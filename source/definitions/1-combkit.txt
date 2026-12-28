@@ -1,0 +1,232 @@
+# combkit-01 列與行的影子
+設 $\lambda=(\lambda_1\ge\lambda_2\ge\cdots\ge\lambda_m>0)$ 是一個分割，楊圖 $Y(\lambda)=\{(i,j):1\le i\le m,\ 1\le j\le\lambda_i\}$，$\lambda'_j=\#\{i:\lambda_i\ge j\}$ 是第 $j$ 行的長度。格子 $(i,j)$ 的鉤是它自己、同列右邊和同行下面的所有格子。
+鉤上漫步：從 $(a,b)$ 出發，每一步均勻跳到目前格子的鉤裡另一格，直到走到角落 $(\alpha,\beta)$（鉤長 1）為止。路徑 $(i_0,j_0),(i_1,j_1),\ldots$ 的列影子與行影子是
+$$ A=\{i_0,i_1,\ldots\},\qquad B=\{j_0,j_1,\ldots\} $$
+$P(A,B\mid a,b)$ 是從 $(a,b)$ 出發、影子恰為 $A,B$ 的機率，其中 $a=\min A$、$b=\min B$、$\alpha=\max A$、$\beta=\max B$；省略起點的 $P(A,B)$ 表示從 $(\min A,\min B)$ 出發，$A$ 或 $B$ 是空集合時定為 0。要證的是：這個機率可以拆成只跟列有關、只跟行有關的兩個乘積。
+> h_{ij}-1=(\lambda_i-j)+(\lambda'_j-i) ;; 鉤長減 1 等於右邊的格數加下面的格數，也就是下一步的選擇數
+> x_i=h_{i\beta}-1,\quad y_j=h_{\alpha j}-1,\quad \lambda_\alpha=\beta,\ \lambda'_\beta=\alpha ;; 固定終點角落，記下它那一行、那一列的鉤長
+> x_a+y_b=(\lambda_a-\beta+\alpha-a)+(\beta-b+\lambda'_b-\alpha)=h_{ab}-1 ;; 代入第 1 式，$\alpha$ 與 $\beta$ 全部消掉
+> P(A,B\mid a,b)=\frac{P(A\setminus\{a\},B)+P(A,B\setminus\{b\})}{h_{ab}-1} ;; 第一步不是換列就是換行，每一格的機率都是 $1/(h_{ab}-1)$
+> \Pi=\prod_{i\in A\setminus\{\alpha\}}\frac{1}{x_i}\prod_{j\in B\setminus\{\beta\}}\frac{1}{y_j},\qquad P(A\setminus\{a\},B)=x_a\Pi,\quad P(A,B\setminus\{b\})=y_b\Pi ;; 對 $|A|+|B|$ 歸納，少一個元素就少除一個因子；起始情形 $A=\{\alpha\},B=\{\beta\}$ 時機率是 1（$x_\alpha=y_\beta=0$，所以只剩一列或一行時公式也對）
+> P(A,B\mid a,b)=\frac{x_a+y_b}{h_{ab}-1}\,\Pi=\Pi ;; 用第 3 式，分子分母相消
+! 這裡 $\lambda=(8,7,7,5,4,2,1)$，從 $(1,1)$ 出發抽 80 次，留下最長的一條。每步恰好換一列或換一行，所以步數是 $|A|+|B|-2$，影子同為 $A,B$ 的路徑有 $\binom{|A|+|B|-2}{|A|-1}$ 條。
+
+# combkit-02 卡塔蘭風車
+平面樹是有根、且每個頂點的子節點有左右順序的樹。沿著 $k$ 條邊的平面樹輪廓走一圈，得到長 $2k$ 的閉路徑 $w_0,w_1,\ldots,w_{2k}=w_0$，頂點依第一次走到的順序編號。這樣的路徑叫樹形閉路徑，條數記為 $C_k$。
+每片葉片的邊緣是高度 $d_t$：走到新頂點加 1，退回舊頂點減 1。
+> C_0=1,\qquad C_k=\sum_{j=0}^{k-1}C_j\,C_{k-1-j} ;; 拿掉根的第一條邊：它上面的子樹有 $j$ 條邊，其餘有 $k-1-j$ 條
+> C(x)=\sum_{k\ge0}C_kx^k=1+x\,C(x)^2 ;; 卷積變成生成函數的平方
+> C(x)=\frac{1-\sqrt{1-4x}}{2x} ;; 解二次式，取 $x\to0$ 時有限的根
+> \sqrt{1-4x}=1-2\sum_{k\ge1}\frac1k\binom{2k-2}{k-1}x^k ;; 二項級數
+> C_k=\frac{1}{k+1}\binom{2k}{k} ;; 代回並比較 $x^k$ 的係數
+> C_4=\frac15\binom84=\frac{70}{5}=14 ;; 所以是 14 片
+! 14 片葉片依序排成一圈，每片 8 步、9 個光點。同一個數也是半徑為 2 的半圓分布的第 $2k$ 階動差，所以它出現在隨機矩陣的計算裡。
+
+# combkit-03 不交叉的穹頂
+在 $k$ 條邊的平面樹上走一圈共 $2k$ 步，每條邊恰好走兩次：離開根一次、回來一次。把走同一條邊的兩步 $s<t$ 配成一對，得到 $\{0,1,\ldots,2k-1\}$ 的一個配對 $\pi$。
+兩對 $\{s,t\},\{s',t'\}$ 交叉，是指 $s<s'<t<t'$。要證的是 $\pi$ 沒有交叉，而且這樣的配對恰有 $C_k$ 個。
+$w_s$ 是走了 $s$ 步之後的頂點，第 $s$ 步從 $w_s$ 走到 $w_{s+1}$，$d(s)$ 是 $w_s$ 在樹上的深度，$d(0)=d(2k)=0$。
+> d(s+1)=d(s)+1,\qquad t(s)=\min\{t>s:\ d(t+1)=d(s)\} ;; 第 $s$ 步往上走，它的另一半是第一次退回原高度的那一步
+> s<r\le t(s)\ \Rightarrow\ d(r)\ge d(s)+1 ;; 在那之前一直待在這條邊上面的子樹裡
+> s<s'<t<t'\ \Rightarrow\ d(s')\ge d(s)+1,\quad d(t+1)\ge d(s')+1 ;; 假設有交叉：$s'$ 在第一段裡，$t+1$ 在第二段裡
+> d(s)=d(t+1)\ge d(s)+2 ;; 兩式合併得到矛盾，所以不可能交叉
+> \#\{\pi\}=\#\{\text{平面樹}\}=C_k=\frac1{k+1}\binom{2k}{k} ;; 反過來，不交叉的配對也還原出唯一的樹（左端往上、右端往下）
+> C_{12}=\frac{1}{13}\binom{24}{12}=208012 ;; 24 步共有這麼多種可能
+> \frac{1}{2k+1}\binom{2k+1}{k}=C_k ;; 循環引理：$k$ 個上與 $k+1$ 個下排成一圈，$2k+1$ 個起點只有一個合格，所以能均勻抽樣
+! 每次開頁都從 208012 種裡均勻抽一種。拱的高度隨兩端距離增加，巢狀的層數就是那條邊在樹上的深度。
+
+# combkit-04 角落的機率
+設 $\lambda$ 是 $n$ 的分割，$h_c$ 是格子 $c$ 的鉤長，$H(\lambda)=\prod_{c\in\lambda}h_c$，$f^\lambda$ 是形狀 $\lambda$ 的標準楊表個數。
+從 $n$ 格中均勻選一格出發，做鉤上漫步直到停在角落。$P(c)$ 是停在角落 $c=(\alpha,\beta)$ 的機率。
+> P(A,B\mid a,b)=\prod_{i\in A\setminus\{\alpha\}}\frac1{h_{i\beta}-1}\prod_{j\in B\setminus\{\beta\}}\frac1{h_{\alpha j}-1} ;; 「列與行的影子」證過的乘積公式，$a=\min A$、$b=\min B$
+> P(c)=\frac1n\prod_{i<\alpha}\left(1+\frac1{h_{i\beta}-1}\right)\prod_{j<\beta}\left(1+\frac1{h_{\alpha j}-1}\right) ;; 對所有起點與影子求和，每一列、每一行都是「選或不選」
+> P(c)=\frac1n\prod_{i<\alpha}\frac{h_{i\beta}}{h_{i\beta}-1}\prod_{j<\beta}\frac{h_{\alpha j}}{h_{\alpha j}-1} ;; 通分
+> P(c)=\frac{H(\lambda)}{n\,H(\lambda-c)} ;; 拿掉 $c$，只有它那一列、那一行的鉤各短 1
+> \sum_cP(c)=1\ \Rightarrow\ \frac{n!}{H(\lambda)}=\sum_c\frac{(n-1)!}{H(\lambda-c)} ;; 漫步一定會停，同乘 $n!/H(\lambda)$
+> f^\lambda=\sum_cf^{\lambda-c}\ \Rightarrow\ f^\lambda=\frac{n!}{H(\lambda)},\qquad P(c)=\frac{f^{\lambda-c}}{f^\lambda} ;; 最大的數一定在角落，兩邊遞迴相同，鉤長公式順便得證
+! 這裡 $\lambda=(6,5,3,3,1)$、$n=18$，四個角落 $(1,6),(2,5),(4,3),(5,1)$ 的光柱高度正比於 $P(c)$。
+
+# combkit-05 樹的輪廓
+平面樹 $T$ 有 $n$ 條邊、$n+1$ 個頂點。輪廓漫步是深度優先走訪時依序經過的頂點：到達一個頂點時記一次，每從一棵子樹回來再記一次。
+設頂點 $v$ 的子節點由左到右是 $c_1,\ldots,c_m$，$W(v)$ 是走完 $v$ 的子樹所記下的序列，$L(v)$ 是它的長度，$e(v)$ 是子樹的邊數。
+> W(v)=v\,W(c_1)\,v\,W(c_2)\,v\cdots W(c_m)\,v ;; 定義：每棵子樹走完都回到 $v$
+> L(v)=1+\sum_{i=1}^m\bigl(L(c_i)+1\bigr) ;; 數長度
+> e(v)=\sum_{i=1}^m\bigl(e(c_i)+1\bigr) ;; 每個子節點多一條連到 $v$ 的邊
+> L(v)=1+\sum_{i=1}^m\bigl(2e(c_i)+2\bigr)=1+2e(v) ;; 歸納假設 $L(c_i)=2e(c_i)+1$
+> L(\text{根})=2n+1 ;; 走 $2n$ 步，每條邊上去一次、下來一次
+> \sum_v\bigl(\deg^+(v)+1\bigr)=n+(n+1)=2n+1 ;; 另一種數法：$v$ 出現的次數是子節點數加 1
+! 這裡 $n=13$，走過 27 個頂點。13 條邊的平面樹共有 $C_{13}=742900$ 棵，每次開頁均勻抽一棵，只留高度 4 或 5 的。
+
+# combkit-06 橢圓曲線上的循環
+設 $p=127$，$E$ 是 $\mathbb F_p$ 上的橢圓曲線
+$$ E:\ y^2=x^3+ax+b,\qquad a=3,\ b=2 $$
+$E(\mathbb F_p)$ 是它的所有點加上無窮遠點 $O$。以 $O$ 為單位元，同一直線上三點（重根重複計）之和定為 $O$，於是 $E(\mathbb F_p)$ 成為交換群。循環漫步是 $G,2G,3G,\ldots$，$G$ 是生成元。
+> 4a^3+27b^2=216\equiv89\not\equiv0\pmod{127} ;; 判別式不為零，曲線沒有奇點，群律才有定義
+> x^3+ax+b-(m(x-x_1)+y_1)^2=(x-x_1)(x-x_2)(x-x_3) ;; 過 $P_1,P_2$ 的直線斜率是 $m$，代入曲線得三個根
+> x_3=m^2-x_1-x_2,\qquad y_3=m(x_1-x_3)-y_1 ;; 比較 $x^2$ 的係數，再對 $x$ 軸翻面，得到 $P_1+P_2$
+> m=\frac{y_2-y_1}{x_2-x_1}\ (x_1\ne x_2),\qquad m=\frac{3x_1^2+a}{2y_1}\ (P_1=P_2,\ y_1\ne0) ;; 割線與切線，除法在 $\mathbb F_p$ 裡做；其餘情形（$x_1=x_2$、$y_1=-y_2$）是鉛直線，$P_1+P_2=O$
+> N=\#E(\mathbb F_p)=1+\sum_{x\in\mathbb F_p}\left(1+\chi(x^3+ax+b)\right)=139 ;; $\chi$ 是二次剩餘符號（$\chi(0)=0$），每個 $x$ 有 $1+\chi$ 個 $y$
+> |N-(p+1)|=11\le2\sqrt{127}\approx22.5 ;; 符合 Hasse 定理
+> \operatorname{ord}(G)\mid139,\ G\ne O\ \Rightarrow\ \operatorname{ord}(G)=139 ;; 139 是質數，所以任何一點都生成整個群
+! 於是 $G,2G,\ldots,138G$ 恰好走遍 138 個有限點，$139G=O$。環面的兩個方向是 $x$ 與 $y$，各自模 127 繞一圈。
+
+# combkit-07 漫步的帷幕
+設 $\xi_1,\xi_2,\ldots$ 獨立，各以機率 $\tfrac12$ 取 $+1$ 或 $-1$。一維簡單隨機漫步是
+$$ S_0=0,\qquad S_n=\xi_1+\xi_2+\cdots+\xi_n $$
+> \mathbb E[S_n]=0,\qquad \mathbb E[S_n^2]=\sum_{i,j}\mathbb E[\xi_i\xi_j]=\sum_i\mathbb E[\xi_i^2]=n ;; 不同步互相獨立，只剩 $i=j$
+> \mathbb E[e^{iqS_n}]=\left(\frac{e^{iq}+e^{-iq}}2\right)^n=\cos^nq ;; 特徵函數是各步相乘
+> P(S_n=d)=\int_{-\pi}^{\pi}\frac{dq}{2\pi}\,e^{-iqd}\cos^nq=\frac1{2^n}\binom{n}{\frac{n+d}2} ;; 反轉；$n+d$ 為奇數時是 0
+> \mathbb E\!\left[e^{iqS_n/\sqrt n}\right]=\cos^n\!\frac q{\sqrt n}=\left(1-\frac{q^2}{2n}+O(n^{-2})\right)^{\!n} ;; 把位置縮小 $\sqrt n$ 倍
+> \lim_{n\to\infty}\mathbb E\!\left[e^{iqS_n/\sqrt n}\right]=e^{-q^2/2} ;; 極限是標準常態分布（中央極限定理）
+> \sqrt{\mathbb E[S_{150}^2]}=\sqrt{150}\approx12.2 ;; 走 150 步，典型只離開 12 格
+! 36 條漫步並排，每條 150 步，顏色依終點 $S_{150}$。每次開頁都重新抽。
+
+# combkit-08 時空之塔
+設 $X_1,X_2,\ldots$ 獨立，各以機率 $\tfrac14$ 取 $\pm e_1,\pm e_2$。方格上的簡單隨機漫步是 $R_n=X_1+\cdots+X_n=(x_n,y_n)$。塔畫的是時空軌跡 $(R_n,n)$，地上的影子是 $R_n$ 本身。
+> \mathbb E[|R_n|^2]=\sum_i\mathbb E[|X_i|^2]=n ;; 交叉項平均為零
+> U_n=x_n+y_n,\qquad V_n=x_n-y_n ;; 轉 45 度：每一步讓 $(U,V)$ 變動 $(\pm1,\pm1)$，四種各 $\tfrac14$，所以 $U,V$ 是兩條獨立的一維漫步
+> P(R_n=(x,y))=\frac1{4^n}\binom n{\frac{n+x+y}2}\binom n{\frac{n+x-y}2} ;; 兩個一維機率相乘
+> P(R_{2m}=0)=\left[\frac1{4^m}\binom{2m}m\right]^2\sim\frac1{\pi m} ;; Stirling 公式
+> \sum_{m\ge0}P(R_{2m}=0)=\infty ;; 調和級數發散
+> \sum_{m\ge0}P(R_{2m}=0)=\frac1{1-F}\ \Rightarrow\ F=1 ;; $F$ 是會回到原點的機率：每次回來都重新開始，造訪次數是幾何分布，平均 $1/(1-F)$；總和發散，所以 $F=1$（Pólya 定理）：在平面上迷路的人總會回家
+! 塔有 1000 步，方均根距離 $\sqrt{1000}\approx31.6$ 格。每次開頁都重新抽。
+
+# combkit-09 所有路徑的光錐
+方格上每步走向四個鄰居之一。$W_t(x,y)$ 是 $t$ 步從原點走到 $(x,y)$ 的走法數。所有 $n=7$ 步的漫步共 $4^7=16384$ 條，時間往上疊，每一段線的亮度由經過它的漫步條數決定。
+> W_{t+1}(\mathbf r)=\sum_{\mathbf s}W_t(\mathbf r-\mathbf s),\qquad W_0(\mathbf r)=\delta_{\mathbf r,0} ;; 看最後一步從哪裡來
+> \sum_{x,y}W_t(x,y)\,z^xw^y=\left(z+z^{-1}+w+w^{-1}\right)^t ;; 每一步乘上同一個因子
+> z+z^{-1}+w+w^{-1}=(a+a^{-1})(b+b^{-1}),\qquad z=ab,\ w=a/b ;; 展開右邊就是左邊的四項
+> W_t(x,y)=\binom t{\frac{t+x+y}2}\binom t{\frac{t+x-y}2} ;; $z^xw^y=a^{x+y}b^{x-y}$，兩個因子各取一個二項係數
+> W_t(x,y)>0\iff|x|+|y|\le t,\ x+y\equiv t\ (\mathrm{mod}\ 2) ;; 光錐：$t$ 步能到的 $(t+1)^2$ 個格點
+> N(\mathbf r\to\mathbf r';t)=W_t(\mathbf r)\cdot4^{\,n-t-1} ;; 經過某一段的條數：先走到那裡，之後隨便走
+! 亮度取 $\ln N/\ln4^6$。最底下四段各有 $4^6=4096$ 條；最後一步從四個尖端 $(\pm6,0),(0,\pm6)$ 出發的那些段只有 1 條。
+
+# combkit-10 繞圈的單位步
+固定角度 $x$（不是 $2\pi$ 的倍數）。第 $k$ 步走單位長、方向 $kx$，前 $n$ 步的位置是複數
+$$ S_n(x)=\sum_{k=1}^ne^{ikx} $$
+要證的是：不管走多久，$S_n$ 永遠落在同一個圓上。
+> S_n=e^{ix}\,\frac{1-e^{inx}}{1-e^{ix}} ;; 等比級數
+> c=\frac{e^{ix}}{1-e^{ix}}\ \Rightarrow\ S_n=c-c\,e^{inx} ;; 把不隨 $n$ 變的部分記成 $c$
+> |S_n-c|=|c|\,|e^{inx}|=|c| ;; 到 $c$ 的距離與 $n$ 無關，所以 $c$ 是圓心
+> |1-e^{ix}|^2=2-2\cos x=4\sin^2\frac x2 ;; 半角公式
+> |c|=\frac1{|1-e^{ix}|}=\frac1{2\left|\sin(x/2)\right|} ;; 半徑
+> |S_n|\le2|c|=\frac1{|\sin(x/2)|} ;; 部分和有界；配合 Dirichlet 判別法，$\sum\frac{\cos kx}k$ 因此收斂
+! 三條螺旋 $x=0.5,\ 1,\ 2.5$ 的半徑是 2.021、1.043、0.527，畫的時候都以圓心對齊，步數往上。
+
+# combkit-11 楊表的天際線
+標準楊表是把 $1,\ldots,n$ 填進楊圖 $\lambda$，每列往右、每行往下都遞增。Greene–Nijenhuis–Wilf 演算法：在目前的圖形上均勻選一格，做鉤上漫步到角落，填上最大的數，拿掉那一格，重複到填完。
+要證的是每張標準楊表被抽到的機率都相同。圖形是階梯 $\delta=(6,5,4,3,2,1)$，$n=21$。
+> P(T)=\prod_{m=1}^nP_{\lambda^{(m)}}(c_m) ;; $\lambda^{(m)}$ 是 $T$ 裡 $\le m$ 的格子，$c_m$ 是數字 $m$ 所在的角落
+> P_{\lambda^{(m)}}(c_m)=\frac{f^{\lambda^{(m-1)}}}{f^{\lambda^{(m)}}} ;; 「角落的機率」的結果
+> P(T)=\frac{f^{\lambda^{(0)}}}{f^{\lambda^{(n)}}}=\frac1{f^\lambda} ;; 前後相消，與 $T$ 無關，所以是均勻的
+> h_{ij}=(7-i-j)+(7-j-i)+1=2(7-i-j)+1 ;; 階梯形：$\delta_i=7-i$，轉置是它自己
+> H(\delta)=\prod_{k=1}^6(2k-1)^{7-k}=1^6\cdot3^5\cdot5^4\cdot7^3\cdot9^2\cdot11 ;; 鉤長 $2k-1$ 的格子有 $7-k$ 個
+> f^\delta=\frac{21!}{H(\delta)}=1100742656 ;; 鉤長公式：十一億多張
+! 塔高隨格子裡的數字等量增加，依 1 到 21 的順序亮起。每次開頁都從這十一億多張裡均勻抽一張。
+
+# combkit-12 博羅米恩環
+三股辮群 $B_3$ 由 $\sigma_1,\sigma_2$ 生成（$\sigma_i$ 讓第 $i$ 與第 $i+1$ 股交叉一次，$\sigma_i^{-1}$ 是反向交叉），關係是 $\sigma_1\sigma_2\sigma_1=\sigma_2\sigma_1\sigma_2$。把辮子頭尾相接叫閉辮。博羅米恩環是
+$$ \beta=(\sigma_1\sigma_2^{-1})^3 $$
+的閉辮：三個環兩兩不相套，合起來卻分不開。
+> \pi(\sigma_1\sigma_2^{-1})=(1\,2)(2\,3)=\text{三循環},\qquad \pi(\beta)=\text{三循環}^3=1 ;; 每股都回到原位，所以有三個分量
+> V=6,\quad E=\frac{4V}2=12,\quad F=2-V+E=8 ;; 投影圖的每個交叉接四個邊端，共 12 條邊，每個分量 4 條
+> \operatorname{lk}(C_i,C_j)=\tfrac12\sum_{c\in C_i\cap C_j}\varepsilon(c)=\tfrac12(1-1)=0 ;; 每一對分量交叉兩次，一正一負，環繞數為零
+> \psi(\sigma_1)=\begin{pmatrix}-t&1\\0&1\end{pmatrix},\qquad\psi(\sigma_2)=\begin{pmatrix}1&0\\t&-t\end{pmatrix} ;; 約化 Burau 表示
+> \det\bigl(I-\psi(\beta)\bigr)=\frac{(1+t+t^2)(1-t)^4}{t^3} ;; 直接相乘
+> \Delta(t)\doteq\frac{1-t}{1-t^3}\det\bigl(I-\psi(\beta)\bigr)\doteq(1-t)^4\ne0 ;; Alexander 多項式（$\doteq$ 是差一個 $\pm t^m$）
+> \Delta(\text{三個分離的環})=0\ \Rightarrow\ \beta\text{ 的閉辮分不開} ;; 可分離的鏈環的 Alexander 多項式必為零
+! 拿掉任何一股，剩下的兩股辮子裡交叉互相抵消，另外兩個環就鬆開了。光珠是六個交叉的上下兩股，每過一個就換一條邊。
+
+# combkit-13 從樹到 Dyck 字
+設 $w_0,\ldots,w_{2k}$ 是平面樹的輪廓漫步。Dyck 字 $\omega=\omega_1\cdots\omega_{2k}$ 定為：第 $t$ 步走到沒去過的頂點記 $U$，回到去過的頂點記 $D$。王冠的高度是
+$$ d_t=\#\{s\le t:\omega_s=U\}-\#\{s\le t:\omega_s=D\} $$
+> d_t=\text{$w_t$ 在樹上的深度}\ge0,\qquad d_{2k}=0 ;; 往下走一層加 1，退回父節點減 1，最後回到根
+> U:\ \text{在目前頂點加一個子節點並走過去},\qquad D:\ \text{走回父節點} ;; 反過來讀字就重建出樹，所以樹與 Dyck 字一一對應
+> \#\{d_{2k}=0\}=\binom{2k}k ;; 先不管 $d_t\ge0$：$2k$ 步裡選 $k$ 個 $U$
+> \#\{d_{2k}=0,\ \min_td_t\le-1\}=\binom{2k}{k+1} ;; 反射原理：第一次碰到 $-1$ 之後全部翻面，終點變成 $-2$
+> C_k=\binom{2k}k-\binom{2k}{k+1} ;; 扣掉不合格的
+> C_k=\binom{2k}k\left(1-\frac k{k+1}\right)=\frac1{k+1}\binom{2k}k ;; 化簡
+> C_{16}=35357670 ;; 32 步的王冠共有三千五百多萬種
+! 青色是 $U$、洋紅是 $D$，中間的瓷樹就是同一棵樹，每個頂點放在漫步第一次走到它的方向。每次開頁均勻抽一棵。
+
+# combkit-14 鞍點
+一維漫步的走法數在傅立葉空間是 $(2\cos q)^N$。長波長時 $2\cos q\approx a$，$a=2-q^2$。用生成函數把 $a^N$ 寫成圍道積分：
+$$ a^N=\oint\frac{dz}{2\pi i}\,\frac{z^{-(N+1)}}{1-az} $$
+圍道繞原點一圈，不包含極點 $1/a$。展品是被積函數絕對值取對數的地形，$N=6$、$q=0.6$，所以 $a=1.64$。
+> \phi(z)=-(N+1)\ln z-\ln(1-az) ;; 被積函數寫成 $e^{\phi}$
+> \phi'(z)=-\frac{N+1}z+\frac a{1-az}=0 ;; 鞍點條件
+> z^*=\frac{N+1}{(N+2)\,a} ;; 整理得 $(N+1)(1-az)=az$
+> \phi''(z^*)=\frac{N+1}{z^{*2}}+\frac{a^2}{(1-az^*)^2}=a^2\frac{(N+2)^3}{N+1}>0 ;; $1-az^*=\frac1{N+2}$；沿實軸是谷、沿虛軸是峰，所以是鞍
+> a^N\approx\frac{e^{\phi(z^*)}}{\sqrt{2\pi\phi''(z^*)}}=\frac{a^N}{\sqrt{2\pi}}\left(\frac{N+2}{N+1}\right)^{\!N+\frac12} ;; 沿虛軸方向做高斯積分
+> \lim_{N\to\infty}\frac1{\sqrt{2\pi}}\left(\frac{N+2}{N+1}\right)^{\!N+\frac12}=\frac e{\sqrt{2\pi}}\approx1.084 ;; 相依關係 $a^N$ 完全正確，只差一個固定常數（鞍點離極點太近）
+! 數值上 $z^*=7/(8\times1.64)\approx0.534$，極點在 $1/a\approx0.610$。若把 $N+1$ 與 $N+2$ 當成相等，鞍點就會誤放到極點上。
+
+# combkit-15 Möbius 帶上的定向
+把 $n$ 個正方形排成一列，各切成兩個三角形，得到 $\sigma_1,\ldots,\sigma_{2n}$。右邊 $x=n$ 與左邊 $x=0$ 以 $g(n,y)=(0,1-y)$ 黏合，就是 Möbius 帶。
+三角形的定向是頂點的輪轉順序，記成 $o_k\in\{+1,-1\}$（$+1$ 是攤平時的逆時針）。相鄰兩個三角形的定向相容，是指它們在共同邊上給出相反的方向。
+> \partial[v_0,v_1,v_2]=[v_1,v_2]-[v_0,v_2]+[v_0,v_1] ;; 三角形的邊界，帶正負號
+> \partial(o_k\sigma_k+o_{k+1}\sigma_{k+1})\big|_{e}=0\iff o_{k+1}=\varepsilon_k\,o_k ;; 相容就是共同邊 $e$ 的係數抵消，$\varepsilon_k=\pm1$ 由圖形決定
+> \varepsilon_1=\cdots=\varepsilon_{2n-1}=+1 ;; 攤平的部分，全部逆時針就相容
+> \varepsilon_{2n}=\det\begin{pmatrix}1&0\\0&-1\end{pmatrix}=-1 ;; 過黏合邊時 $y\to1-y$，逆時針變成順時針
+> o_{2n+1}=\Bigl(\prod_{k=1}^{2n}\varepsilon_k\Bigr)o_1=-o_1 ;; 繞一圈回來翻面
+> o_{2n+1}=o_1\ \text{無解}\ \Rightarrow\ \text{不可定向} ;; 找不到整體一致的定向；換成圓柱 $g(n,y)=(0,y)$，乘積是 $+1$，就沒事
+> \chi=V-E+F=2n-4n+2n=0 ;; 歐拉數與圓柱相同，所以光靠 $\chi$ 分不出這兩者
+! 這裡 $n=6$、12 個三角形。箭頭是帶著走的定向，起點多出來的橘色箭頭是繞一圈之後的 $o_{13}=-1$。
+
+# combkit-16 鉤上漫步之泉
+楊圖 $\lambda=(5,4,3,2)$，從左上角 $(1,1)$ 出發做鉤上漫步：每一步均勻跳到目前格子的鉤裡另一格，停在角落。展品畫出全部 46 條路徑，拱的粗細是流量，也就是走過那一跳的機率。
+固定終點角落 $(\alpha,\beta)$，令 $x_i=h_{i\beta}-1$、$y_j=h_{\alpha j}-1$。
+> P(A,B)=\prod_{i\in A\setminus\{\alpha\}}\frac1{x_i}\prod_{j\in B\setminus\{\beta\}}\frac1{y_j} ;; 「列與行的影子」的乘積公式
+> P(\alpha,\beta)=\left[\frac1{x_1}\prod_{1<i<\alpha}\Bigl(1+\frac1{x_i}\Bigr)\right]\left[\frac1{y_1}\prod_{1<j<\beta}\Bigl(1+\frac1{y_j}\Bigr)\right] ;; 影子必含第 1 列與第 1 行，中間的可有可無；$\alpha=1$ 或 $\beta=1$ 時那個括號是 1
+> P(1,5)=\frac17\cdot\frac76\cdot\frac54\cdot\frac32=\frac5{16} ;; 第 1 列的鉤長 8、7、5、3、1
+> P(2,4)=\frac12\cdot\left(\frac15\cdot\frac54\cdot\frac32\right)=\frac3{16} ;; $x_1=2$；$y=5,4,2$
+> P(3,3)=\left(\frac14\cdot\frac32\right)\left(\frac13\cdot\frac32\right)=\frac3{16} ;; $x=4,2$；$y=3,2$
+> P(4,2)=\left(\frac16\cdot\frac54\cdot\frac32\right)\cdot1=\frac5{16} ;; $x=6,4,2$；$y_1=1$
+> \sum_{A,B}\binom{|A|+|B|-2}{|A|-1}=8+12+14+12=46 ;; 同一組影子有這麼多條路徑，四個角落加起來 46 條
+! 四根光柱越高機率越大，依序是 $\tfrac5{16},\tfrac3{16},\tfrac3{16},\tfrac5{16}$，總和為 1。
+
+# combkit-17 帕斯卡之光
+一維簡單隨機漫步走 $N$ 步後位於 $d$ 的機率記為 $P_N(d)$。
+> P_{N+1}(d)=\tfrac12P_N(d-1)+\tfrac12P_N(d+1),\qquad P_0(d)=\delta_{d,0} ;; 看最後一步，這就是帕斯卡三角形的加法
+> k=\frac{N+d}2\ \Rightarrow\ P_N(d)=\frac1{2^N}\binom N{\frac{N+d}2} ;; 往右 $k$ 步、往左 $N-k$ 步，$d=2k-N$
+> m!\approx\sqrt{2\pi m}\,(m/e)^m ;; Stirling 公式，代入三個階乘
+> \ln P_N(d)\approx\frac12\ln\frac2{\pi N(1-x^2)}-\frac N2\bigl[(1+x)\ln(1+x)+(1-x)\ln(1-x)\bigr],\quad x=\frac dN ;; 整理
+> (1+x)\ln(1+x)+(1-x)\ln(1-x)=x^2+O(x^4) ;; 小 $x$ 展開
+> P_N(d)\approx\sqrt{\frac2{\pi N}}\;e^{-d^2/2N} ;; 鐘形曲線；係數是 $\sqrt{2/\pi N}$，因為 $d$ 的間隔是 2
+> P_{12}(0)=\frac{924}{4096}=0.2256,\qquad\sqrt{\frac2{12\pi}}=0.2303 ;; 12 步就只差 2%
+! 上面是 $N=0,\ldots,12$ 的三角形，每列以自己的最大值定亮度；底下的長條是 $P_{12}(d)$，細線是鐘形曲線。
+
+# combkit-18 持續的冠冕
+曲線是 14 個正弦波之和，$\phi_k$ 是隨機相位，$a_k\in(\tfrac12,\tfrac32)$ 是隨機振幅，取 $x_i=2\pi i/399$、$i=0,\ldots,399$ 共 400 個點：
+$$ f(x)=\sum_{k=1}^{14}k^{-0.6}\,a_k\sin(kx+\phi_k) $$
+次水平集 $K_c=\{i:f(x_i)\le c\}$，相鄰的點相連。水位 $c$ 上升時，每個連通塊出生在一個局部最小值；兩塊相遇時，較晚出生（底部較高）的那一塊死亡。每一對（出生，死亡）$=(b,d)$ 是一根光柱。
+> \beta_0(c)=\#\text{點}(K_c)-\#\text{邊}(K_c) ;; 一條線上的連通塊數：每塊的點比邊多 1
+> \Delta\beta_0=1-\#\{\text{已經在水下的鄰居}\}\in\{+1,0,-1\} ;; 水位淹過一個點：最小值 $+1$、斜坡 $0$、最大值 $-1$
+> \#\{\text{光柱}\}=\#\{\text{局部最小值}\} ;; 每根光柱由一個最小值開始
+> \beta_0(c)=\#\{(b,d):b\le c<d\} ;; 水面高度 $c$ 切到幾根光柱，就有幾塊
+> \sum_i|f(x_{i+1})-f(x_i)|=\int\bigl(2\beta_0(c)-\mathbf 1_{f(x_0)\le c}-\mathbf 1_{f(x_{399})\le c}\bigr)\,dc ;; 每塊有兩個端點，扣掉落在整條線兩頭的
+> \sum_i|f(x_{i+1})-f(x_i)|=2\Bigl[\sum_{d<\infty}(d-b)+f(x_0)-\min f\Bigr] ;; $f(x_0)=f(x_{399})$；曲線上下起伏的總長，恰好等於光柱總長的兩倍加上邊界項
+> \langle f^2\rangle=\frac1{2\pi}\int_0^{2\pi}f(x)^2\,dx=\frac12\sum_{k=1}^{14}k^{-1.2}a_k^2 ;; 一個週期的平均：不同頻率互相正交，所以起伏大小只看振幅、與相位無關
+! 名字裡有 walk，其實不是隨機漫步。最深的那個最小值永不死亡，它的光柱一直伸到頂。每次開頁換一組相位與振幅。
+
+# combkit-19 2⁹ 條漫步的裙襬
+把 $N=9$ 步的 $\pm1$ 漫步全部列出來，依字典序編號 $c=0,1,\ldots,511$。把 $c$ 寫成二進位 $b_1b_2\cdots b_9$，第 $t$ 步是 $s_t=1-2b_t$（0 往上、1 往下），位置是 $S_t=s_1+\cdots+s_t$。
+> S_t(c)=\sum_{u=1}^t(1-2b_u)=t-2\sum_{u=1}^tb_u ;; 往下走的次數就是前 $t$ 位裡 1 的個數
+> S_t(c)=t-2\,\sigma\!\left(\left\lfloor c/2^{N-t}\right\rfloor\right) ;; $\sigma(m)$ 是 $m$ 的二進位數字和：整張裙襬只是一個數字和的圖
+> S_t(511-c)=-S_t(c) ;; 補數讓 0 與 1 互換：左右鏡像位置的那條漫步上下顛倒
+> \sum_{c}e^{\theta S_N(c)}=\prod_{t=1}^N(e^\theta+e^{-\theta})=(2\cosh\theta)^N ;; 每一步獨立地加總
+> \#\{c:S_N(c)=d\}=\binom N{\frac{N+d}2}=1,9,36,84,126,126,84,36,9,1 ;; 比較 $e^{\theta d}$ 的係數
+> \sum_cS_N(c)^2=\frac{d^2}{d\theta^2}(2\cosh\theta)^N\Big|_{\theta=0}=N\,2^N=4608 ;; 方均值是 $N=9$
+! 從中心往外是時間 $t$，高度是 $S_t$，每 8 條點亮一條。相鄰兩條大多共有前面的步，所以越靠中心越平滑，越靠外緣皺褶越多。
+
+# combkit-20 排列多面體上的漫步
+$1,2,3,4$ 的 24 個排列，各看成四維空間的一點 $p=(p_1,p_2,p_3,p_4)$，它們的凸包是排列多面體。兩個排列之間有邊，是指它們只差在交換數值 $k$ 與 $k+1$。
+Steinhaus–Johnson–Trotter 順序把 24 個排列排成一列，每次只交換相鄰的兩個位置。
+> \sum_ip_i=10 ;; 所有點在同一個三維平面上，所以畫得出來
+> \Bigl|p-\tfrac52(1,1,1,1)\Bigr|^2=2\left(\tfrac94+\tfrac14\right)=5 ;; 所有頂點都在半徑 $\sqrt5$ 的球面上
+> |p-p'|^2=1^2+1^2=2 ;; 交換 $k$ 與 $k+1$，兩個座標各變 1，所以每條邊一樣長
+> V=4!=24,\qquad E=\frac{3\cdot24}2=36,\qquad F=2-V+E=14 ;; 每點有 $k=1,2,3$ 三條邊；14 面是 6 個正方形與 8 個六邊形：截角八面體
+> (\pi\circ\tau_k)^{-1}=\tau_k\circ\pi^{-1},\qquad\tau_k=(k\ k{+}1) ;; SJT 交換的是位置，取反排列後就變成交換數值，正好是一條邊
+> n!=n\cdot(n-1)! ;; SJT 的遞迴：把 $n$ 從頭掃到尾穿過每個 $n-1$ 的排列，掃完一趟才讓其餘的走一步
+> 24-1=23 ;; 走 23 條邊，每個頂點恰好經過一次：一條哈密頓路徑
+! 粗光管是這條路徑，細線是其餘 13 條邊。每走一步排列的奇偶性就變一次，所以頂點可以黑白相間地著色。

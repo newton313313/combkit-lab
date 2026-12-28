@@ -1,0 +1,58 @@
+# solid-1 正四面體
+正多面體 $\{p,q\}$：每一面是正 $p$ 邊形、每個頂點有 $q$ 面相會的凸多面體。$V,E,F$ 是頂點、邊、面的數目，$a$ 是邊長，$\theta$ 是相鄰兩面的夾角，$R$、$r$ 是外接球與內切球的半徑，$\mathcal V$ 是體積。正四面體是 $\{3,3\}$。
+> pF=2E=qV ;; 每條邊屬於兩個面、連兩個頂點
+> V-E+F=2\ \Rightarrow\ \frac1E=\frac1p+\frac1q-\frac12 ;; 代入歐拉公式
+> \frac1p+\frac1q>\frac12\ \Rightarrow\ \{p,q\}\in\bigl\{\{3,3\},\{4,3\},\{3,4\},\{5,3\},\{3,5\}\bigr\} ;; $E>0$ 且 $p,q\ge3$，只有五組解：這就是為什麼正多面體只有五種
+> \frac1E=\frac13+\frac13-\frac12=\frac16\ \Rightarrow\ E=6,\quad V=\frac{2E}q=4,\quad F=\frac{2E}p=4 ;; $V=F$，所以它是自己的對偶
+> \sin\frac\theta2=\frac{\cos(\pi/q)}{\sin(\pi/p)}=\frac{1/2}{\sqrt3/2}=\frac1{\sqrt3} ;; 正多面體的二面角公式
+> \cos\theta=1-2\sin^2\frac\theta2=\frac13\ \Rightarrow\ \theta\approx70.53^\circ ;; 五種裡最尖的
+> R=\frac{\sqrt6}4a,\qquad r=\frac{\sqrt6}{12}a,\qquad \mathcal V=\frac13F\cdot\frac{\sqrt3}4a^2\cdot r=\frac{\sqrt2}{12}a^3 ;; 外接球半徑正好是內切球的 3 倍
+! 取立方體的四個不相鄰頂點 $(1,1,1),(1,-1,-1),(-1,1,-1),(-1,-1,1)$，就是一個正四面體，邊長 $2\sqrt2$。
+
+# solid-2 正六面體
+正多面體 $\{p,q\}$：每一面是正 $p$ 邊形、每個頂點有 $q$ 面相會的凸多面體。$V,E,F$ 是頂點、邊、面的數目，$a$ 是邊長，$\theta$ 是相鄰兩面的夾角，$R$、$r$ 是外接球與內切球的半徑，$\mathcal V$ 是體積。正六面體就是立方體 $\{4,3\}$，頂點可取 $(\pm1,\pm1,\pm1)$，這時邊長 $a=2$。
+> \frac1E=\frac1p+\frac1q-\frac12=\frac14+\frac13-\frac12=\frac1{12} ;; 由 $pF=2E=qV$ 與 $V-E+F=2$
+> E=12,\qquad V=\frac{2E}3=8,\qquad F=\frac{2E}4=6 ;; 對偶是正八面體，$V$ 與 $F$ 互換
+> \sin\frac\theta2=\frac{\cos(\pi/3)}{\sin(\pi/4)}=\frac{1/2}{\sqrt2/2}=\frac1{\sqrt2}\ \Rightarrow\ \theta=90^\circ ;; 二面角
+> \frac{360^\circ}{\theta}=4 ;; 四個立方體剛好圍滿一條邊
+> \frac{360^\circ}{70.53^\circ},\ \frac{360^\circ}{109.47^\circ},\ \frac{360^\circ}{116.57^\circ},\ \frac{360^\circ}{138.19^\circ}\notin\mathbb Z ;; 其他四種都圍不滿，所以只有立方體能單獨面對面填滿空間
+> R=\frac{\sqrt3}2a,\qquad r=\frac a2,\qquad\mathcal V=\frac13F\cdot a^2\cdot r=a^3 ;; 外接球、內切球與體積
+> \delta=2\pi-3\cdot\frac\pi2=\frac\pi2,\qquad V\delta=4\pi ;; 每個頂點的角虧加起來是 $4\pi$（Descartes 定理）
+! 立方體的 8 個頂點隔一個取一個，得到兩個互相穿插的正四面體。
+
+# solid-3 正八面體
+正多面體 $\{p,q\}$：每一面是正 $p$ 邊形、每個頂點有 $q$ 面相會的凸多面體。$V,E,F$ 是頂點、邊、面的數目，$a$ 是邊長，$\theta$ 是相鄰兩面的夾角，$R$、$r$ 是外接球與內切球的半徑，$\mathcal V$ 是體積。正八面體是 $\{3,4\}$，也就是 $|x|+|y|+|z|\le1$，頂點是 $\pm e_1,\pm e_2,\pm e_3$，這時邊長 $a=\sqrt2$。
+> \frac1E=\frac13+\frac14-\frac12=\frac1{12} ;; 由 $pF=2E=qV$ 與 $V-E+F=2$
+> E=12,\qquad V=\frac{2E}4=6,\qquad F=\frac{2E}3=8 ;; 與立方體互為對偶
+> \sin\frac\theta2=\frac{\cos(\pi/4)}{\sin(\pi/3)}=\sqrt{\frac23} ;; 二面角公式
+> \cos\theta=1-\frac43=-\frac13\ \Rightarrow\ \theta\approx109.47^\circ ;; 與正四面體的 $\arccos\frac13$ 互補，所以兩者能一起圍滿一條邊；它們確實能合起來填滿空間
+> 2\cdot70.53^\circ+2\cdot109.47^\circ=360^\circ ;; 每條邊圍著兩個四面體與兩個八面體
+> R=\frac a{\sqrt2},\qquad r=\frac a{\sqrt6} ;; 中心到頂點 1，到面 $x+y+z=1$ 的距離是 $1/\sqrt3$
+> \mathcal V=\frac13\cdot8\cdot\frac{\sqrt3}4a^2\cdot\frac a{\sqrt6}=\frac{\sqrt2}3a^3 ;; 恰好是同邊長正四面體的 4 倍
+! 把立方體六個面的中心連起來就是正八面體。
+
+# solid-4 正十二面體
+正多面體 $\{p,q\}$：每一面是正 $p$ 邊形、每個頂點有 $q$ 面相會的凸多面體。$V,E,F$ 是頂點、邊、面的數目，$a$ 是邊長，$\theta$ 是相鄰兩面的夾角，$R$、$r$ 是外接球與內切球的半徑，$\mathcal V$ 是體積。正十二面體是 $\{5,3\}$。令黃金比 $\varphi=\frac{1+\sqrt5}2$，則 $\varphi^2=\varphi+1$。20 個頂點可取
+$$ (\pm1,\pm1,\pm1),\quad(0,\pm\varphi^{-1},\pm\varphi)\ \text{及其輪換} $$
+> \frac1E=\frac15+\frac13-\frac12=\frac1{30}\ \Rightarrow\ E=30,\quad V=\frac{2E}3=20,\quad F=\frac{2E}5=12 ;; 由 $pF=2E=qV$ 與 $V-E+F=2$
+> 1+1+1=\varphi^{-2}+\varphi^2=3 ;; 兩類頂點都在半徑 $\sqrt3$ 的球面上
+> \sin^2\frac\pi5=\frac{5-\sqrt5}8,\qquad\sin\frac\theta2=\frac{\cos(\pi/3)}{\sin(\pi/5)} ;; 二面角公式
+> \cos\theta=1-\frac1{2\sin^2(\pi/5)}=1-\frac4{5-\sqrt5}=-\frac1{\sqrt5}\ \Rightarrow\ \theta\approx116.57^\circ ;; 通分化簡
+> \text{正五邊形對角線}=\varphi a ;; 內接立方體的邊就是面的對角線
+> R=\frac{\sqrt3}2\,\varphi a=\frac{\sqrt3\,(1+\sqrt5)}4\,a ;; 立方體與十二面體共用外接球
+> \frac{12\cdot5}{12}=5 ;; 12 面各 5 條對角線，每個立方體用 12 條：剛好 5 個立方體
+> \mathcal V=\frac13\cdot3\sqrt{25+10\sqrt5}\,a^2\cdot\frac{\varphi^2a}{2\sqrt{3-\varphi}}=\frac{15+7\sqrt5}4\,a^3\approx7.663\,a^3 ;; $\frac13$ × 表面積 × $r$；$r^2$ 等於 $R^2$ 減去正五邊形外接圓半徑的平方
+! 每個內接立方體用到 20 個頂點中的 8 個，每個頂點屬於 $5\cdot8/20=2$ 個立方體。
+
+# solid-5 正二十面體
+正多面體 $\{p,q\}$：每一面是正 $p$ 邊形、每個頂點有 $q$ 面相會的凸多面體。$V,E,F$ 是頂點、邊、面的數目，$a$ 是邊長，$\theta$ 是相鄰兩面的夾角，$R$、$r$ 是外接球與內切球的半徑，$\mathcal V$ 是體積。正二十面體是 $\{3,5\}$。令黃金比 $\varphi=\frac{1+\sqrt5}2$，12 個頂點是三個互相垂直的黃金矩形的角：
+$$ (0,\pm1,\pm\varphi),\quad(\pm1,\pm\varphi,0),\quad(\pm\varphi,0,\pm1) $$
+> \frac1E=\frac13+\frac15-\frac12=\frac1{30}\ \Rightarrow\ E=30,\quad V=\frac{2E}5=12,\quad F=\frac{2E}3=20 ;; 由 $pF=2E=qV$ 與 $V-E+F=2$
+> |(0,1,\varphi)-(0,-1,\varphi)|=2 ;; 矩形的短邊，也是一條邊：$a=2$
+> |(0,1,\varphi)-(1,\varphi,0)|^2=1+(\varphi-1)^2+\varphi^2=1+\varphi^{-2}+\varphi^2=4 ;; 不同矩形的頂點也相距 2，所以 30 條邊等長
+> R=\sqrt{1+\varphi^2}\cdot\frac a2=\frac{\sqrt{10+2\sqrt5}}4\,a ;; 外接球半徑
+> \sin\frac\theta2=\frac{\cos(\pi/5)}{\sin(\pi/3)}=\frac{\varphi/2}{\sqrt3/2}=\frac\varphi{\sqrt3} ;; 二面角公式
+> \cos\theta=1-\frac{2\varphi^2}3=-\frac{\sqrt5}3\ \Rightarrow\ \theta\approx138.19^\circ ;; 五種裡最鈍的，最接近球
+> r=\frac{\varphi^2}{2\sqrt3}a,\qquad\mathcal V=\frac13\cdot20\cdot\frac{\sqrt3}4a^2\cdot r=\frac{5(3+\sqrt5)}{12}\,a^3 ;; 內切球半徑與體積
+> \delta=2\pi-5\cdot\frac\pi3=\frac\pi3,\qquad12\cdot\frac\pi3=4\pi ;; 每個頂點的角虧加起來是 $4\pi$（Descartes 定理）
+! 對偶是正十二面體：把 20 個面的中心連起來就得到它。
