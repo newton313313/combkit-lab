@@ -23,7 +23,7 @@ To run it offline, download [`index.html`](index.html) and open it: nothing to i
 - **A round hall** under a glowing dome, with two rings of glass display cases: 20 pieces from combkit's walk functions and 50 from its walk017 functions. Each case has a plaque with the piece's name, the function call it comes from and what it shows.
 - **Two rows of the five Platonic solids** in their own cases.
 - **A drained glass tank** in the middle. Seven large walk017 pieces stand on its floor, each with a plaque on a stone stele. A door with sliding glass leaves and a flight of steps lead in.
-- **Click to fly**: aim at any piece and click, and the camera flies to its front. Paths that cross the glass hop over the rim.
+- **Click to fly, click to read**: aim at any piece and click, and the camera flies to its front. Paths that cross the glass hop over the rim. Click once more there and a placard beside the piece says what it shows.
 - **A soundscape** made up live as you listen.
 
 | | |
@@ -40,6 +40,7 @@ To run it offline, download [`index.html`](index.html) and open it: nothing to i
 | Down / up | `Q` / `E` |
 | Faster | Hold `Shift` |
 | Fly to a piece | Aim the crosshair at it and click |
+| Read about a piece | Click it from in front of it; click again, or walk away, to close |
 | Viewpoints | `1` to `6` round the tank, `7` out in the hall |
 | Menu | `Esc` |
 | Sound on / off | `M` |
@@ -48,7 +49,7 @@ To run it offline, download [`index.html`](index.html) and open it: nothing to i
 
 Walking, a number key or a held finger stops a flight.
 
-**On a touchscreen:** hold one finger down to walk forward and slide it to steer; a second finger goes faster. Tap a piece to fly to it. The `≡` button opens the menu.
+**On a touchscreen:** hold one finger down to walk forward and slide it to steer; a second finger goes faster. Tap a piece to fly to it, and tap again to read about it. The `≡` button opens the menu.
 
 ## Build it
 

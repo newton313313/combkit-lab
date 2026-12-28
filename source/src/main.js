@@ -214,21 +214,28 @@ for (let i = 0; i < WK.R.length; i++) {
 // in the tank (an upright cylinder), its middle x z, half-width or radius, bottom, top, then 0. EXV: where to look at it
 // from, [x y z, look-at x y z]: a case from 11 m in front of its plaque, its piece and plaque both in view; a piece in
 // the tank from its plaque's side (a little round, past the stele), level with its middle and looking a little to its
-// wider end (whose near side comes further out in the view), as far off as it takes to see all of it, but not out at the glass. EXT: its name
-const SOLN = ['正四面體', '正六面體', '正八面體', '正十二面體', '正二十面體'];
+// wider end (whose near side comes further out in the view), as far off as it takes to see all of it, but not out at the glass. EXT:
+// what is said about it, [title, the function, what is shown] (as XTEXT); for a solid its Schläfli symbol and counts
+const SOLX = [
+  ['正四面體', '{3, 3} · V 4 · E 6 · F 4', '4 個正三角形圍成，每個頂點有 3 個面相會，是面數最少的多面體。把各面的中心連起來，得到的還是正四面體：它是自己的對偶。'],
+  ['正六面體', '{4, 3} · V 8 · E 12 · F 6', '就是立方體：6 個正方形，每個頂點有 3 個面相會。五種正多面體裡，只有它能單獨填滿空間。對偶是正八面體。'],
+  ['正八面體', '{3, 4} · V 6 · E 12 · F 8', '8 個正三角形，每個頂點有 4 個面相會，像兩座底對底相接的金字塔。對偶是正六面體：頂點數與面數正好互換。'],
+  ['正十二面體', '{5, 3} · V 20 · E 30 · F 12', '12 個正五邊形，每個頂點有 3 個面相會。它的頂點裡藏著 5 個立方體，每個都用到其中 8 個頂點。對偶是正二十面體。'],
+  ['正二十面體', '{3, 5} · V 12 · E 30 · F 20', '20 個正三角形，每個頂點有 5 個面相會，是面數最多的正多面體。12 個頂點落在三個互相垂直的黃金矩形的角上。對偶是正十二面體。'],
+];
 const NEX = CASES.length + TANKX.length, EXB = new Float32Array(NEX * 7), EXV = [], EXT = [];
 CASES.forEach(([x, z, w], i) => {
   const ax = i < N1 + N2 && abs(x) > abs(z) - 0.5, nx = ax ? -Math.sign(x) : 0, nz = ax ? 0 : -Math.sign(z);
   EXB.set([0, x, z, CPW + 0.12, FLR, FLR + CPH + CGH + 0.35], i * 7);
   EXV.push([x + nx * 11, -53, z + nz * 11, x + nx * 0.3, -55.4, z + nz * 0.3]);
-  EXT.push(w < 5 ? SOLN[w] : XTEXT[w - 5][0]);
+  EXT.push(w < 5 ? SOLX[w] : XTEXT[w - 5]);
 });
 TANKX.forEach(([e, x, z, , a], t) => {
   const [, yc, , , rc, y0, y1, wt] = TXB[t], f = a + 0.2, c = cos(f), s = sin(f), b = x * c + z * s, q = x * x + z * z - (RO - 4) ** 2;
   const D = min(hypot(rc, (y1 - y0) / 2) / 0.52, -b + sqrt(b * b - q));
   EXB.set([1, x, z, rc, y0, y1], (CASES.length + t) * 7);
   EXV.push([x + c * D, yc, z + s * D, x, yc + 0.1 * wt * (y1 - y0), z]);
-  EXT.push(XTEXT[e][0]);
+  EXT.push(XTEXT[e]);
 });
 const vbWalk = buf(new Uint8Array(WK.m.vb), BU.VERTEX), ibWalkI = buf(WK.m.ib, BU.INDEX), ibWalkD = buf(new Float32Array(walkD), BU.VERTEX);
 const tPlq = tex(768 * PLQC, 288 * PLQR, 'r8unorm', TU.TEXTURE_BINDING | TU.COPY_DST | TU.RENDER_ATTACHMENT, { mips: 6 });
@@ -466,7 +473,7 @@ function flyTo(i) {
   const L = FS[FSN * 4 - 1], d = hypot(v[3] - ox, v[4] - oy, v[5] - oz), cp = cos(F[PIT]);
   FL0[0] = ox + cp * sin(F[YAW]) * d; FL0[1] = oy + sin(F[PIT]) * d; FL0[2] = oz - cp * cos(F[YAW]) * d;
   FL1[0] = v[3]; FL1[1] = v[4]; FL1[2] = v[5];
-  F[FT] = 0; F[FDUR] = min(max(1.2 + L / 100, 1.5), 4.5); flyI = i;
+  F[FT] = 0; F[FDUR] = min(max(1.2 + L / 100, 1.5), 4.5); flyI = last = i; intro(-1);
   F[VX] = F[VY] = F[VZ] = 0; mdx = mdy = lkx = lky = l2x = l2y = 0;
 }
 // one step of the flight
@@ -482,15 +489,45 @@ function flyStep(dt) {
   if (u >= 1) flyEnd();
 }
 const flyEnd = () => { F[FDUR] = 0; flyI = -1; F[VX] = F[VY] = F[VZ] = 0; mdx = mdy = lkx = lky = l2x = l2y = 0; };
-// the name of what is under the crosshair (or the cursor), or of where the flight is going; the crosshair lights up on a piece
-const lab = $('t'), labT = lab.firstChild, xh = $('x');
-let labK = -2, mu = -1, mv = 0, hov = -1;
+// whether the camera is in front of piece i: near the way from its viewpoint to it
+const near = (i) => {
+  const v = EXV[i], ax = v[3] - v[0], az = v[5] - v[2], x = F[CX] - v[0], z = F[CZ] - v[2];
+  let u = (x * ax + z * az) / (ax * ax + az * az); u = u < 0 ? 0 : u > 1 ? 1 : u;
+  return hypot(x - ax * u, z - az * u) < 5 && abs(F[CY] - v[1]) < (EXB[i * 7] ? 25 : 8);
+};
+// the piece last flown to, while the camera is still in front of it and turned to it, or -1: a click that misses is for it
+let last = -1;
+const facing = () => {
+  if (last < 0 || !near(last)) return -1;
+  const v = EXV[last], x = v[3] - F[CX], y = v[4] - F[CY], z = v[5] - F[CZ];
+  return x * F[FX] + y * F[FY] + z * F[FZ] > 0.8 * hypot(x, y, z) ? last : -1;
+};
+const aimAt = (u, v) => { const i = pickAt(u, v); return i < 0 ? facing() : i; };
+// the placard with what piece i is about (-1: put away); introI: the one it is up for, readI: the last one read, until the
+// camera leaves it
+const pn = $('n'), [pnT, pnF, pnD, pnC] = pn.children, TAP = mob ? 'Tap' : 'Click';
+let introI = -1, readI = -1;
+pnC.textContent = TAP + ' to close';
+function intro(i) {
+  if (i >= 0) { [pnT.textContent, pnF.textContent, pnD.textContent] = EXT[i]; readI = i; }
+  introI = i; pn.className = i < 0 ? '' : 'on';
+}
+// a click or tap on piece i (or on nothing, -1): fly to it, or from in front of it read about it; again to put that away.
+// On the way to a piece, clicks on it change nothing
+const act = (i) => { if (i < 0 || i === introI) intro(-1); else if (F[FDUR] ? i !== flyI : !near(i)) flyTo(i); else if (!F[FDUR]) intro(i); };
+// the name of what is under the crosshair (or the cursor) and what a click does there, or where the flight is going; the
+// crosshair lights up on a piece. Neither gets in the way of a piece once it has been read about
+const lab = $('t'), [labT, labH] = lab.children, xh = $('x');
+let labK = -4, mu = -1, mv = 0, hov = -1;
 function label() {
-  hov = menu || F[FDUR] ? -1 : document.pointerLockElement === canvas ? pickAt(0.5, 0.5) : mu >= 0 ? pickAt(mu, mv) : -1;
-  const i = F[FDUR] ? flyI : hov, k = i * 2 + (F[FDUR] ? 1 : 0);
+  if (introI >= 0 && !near(introI)) intro(-1);
+  if (readI >= 0 && !near(readI)) readI = -1;
+  hov = menu || F[FDUR] ? -1 : document.pointerLockElement === canvas ? aimAt(0.5, 0.5) : mu >= 0 ? aimAt(mu, mv) : facing();
+  const i = F[FDUR] ? flyI : hov, s = i < 0 ? 0 : F[FDUR] ? 1 : i === readI ? 0 : near(i) ? 3 : 2, k = i * 4 + s;
   if (k === labK) return;
-  labK = k; if (i >= 0) labT.textContent = EXT[i];
-  lab.className = i < 0 ? '' : F[FDUR] ? 'on' : 'on h'; xh.className = hov >= 0 ? 'on' : '';
+  labK = k; if (s) labT.textContent = EXT[i][0];
+  if (s > 1) labH.textContent = TAP + (s > 2 ? ' to read about it' : ' to fly there');
+  lab.className = !s ? '' : s > 1 ? 'on h' : 'on'; xh.className = s > 1 ? 'on' : '';
   canvas.style.cursor = hov >= 0 ? 'pointer' : '';
 }
 
@@ -580,21 +617,22 @@ addEventListener('keydown', (e) => { if (menu && e.code !== 'KeyH' && e.code !==
 addEventListener('keyup', (e) => key(e, 0));
 const release = () => { kf = kb = kl = kr = ku = kd = ks = 0; tId = -1; tN = 0; };
 const capture = () => { sound(); const p = canvas.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(() => canvas.requestPointerLock()).catch(() => 0); };
-// a click on a piece (at the crosshair while the mouse is captured, else under the cursor) flies there
+// a click on a piece (at the crosshair while the mouse is captured, else under the cursor); a double click counts once
 canvas.addEventListener('click', (e) => {
-  if (document.pointerLockElement === canvas) { if (hov >= 0) flyTo(hov); return; }
-  if (!menu) { const i = pickAt(e.clientX / innerWidth, e.clientY / innerHeight); if (i >= 0) flyTo(i); }
-  capture();
+  const free = document.pointerLockElement !== canvas;
+  if (!menu && e.detail < 2) act(free ? aimAt(e.clientX / innerWidth, e.clientY / innerHeight) : hov);
+  if (free) capture();
 });
+pn.onclick = () => { intro(-1); if (!mob) capture(); };
 addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } else { mu = e.clientX / innerWidth; mv = e.clientY / innerHeight; }
+  if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } else if (!mob) { mu = e.clientX / innerWidth; mv = e.clientY / innerHeight; }
 });
 document.addEventListener('mouseleave', () => { mu = -1; });
 addEventListener('blur', release);
-// a quick tap (one finger, hardly moved) on a piece flies there
+// a quick tap (one finger, hardly moved) is a click
 const touch = (e) => {
-  e.preventDefault(); sound(); tN = e.touches.length; if (tN > 1) tTap = false;
-  if (!tN && tTap && performance.now() - tT0 < 350) { const i = pickAt(tU, tV); if (i >= 0) flyTo(i); }
+  e.preventDefault(); sound(); mu = -1; tN = e.touches.length; if (tN > 1) tTap = false;
+  if (!tN && tTap && performance.now() - tT0 < 350) act(aimAt(tU, tV));
   let f = null, first = false; for (let i = 0; i < tN; i++) if (e.touches[i].identifier === tId) f = e.touches[i];
   if (!f) { tId = -1; if (tN) { f = e.touches[0]; tId = f.identifier; first = true; } }
   if (f) {
@@ -617,7 +655,7 @@ const ui = (m) => {
   if (dead) return;
   menu = m; body.className = m ? 'm' : document.pointerLockElement ? 'g p' : 'g';
   // focus the dive button so Enter works (delayed: it can't take focus while still hidden)
-  if (m) { release(); setTimeout(() => menu && bDive.focus(), 100); } else document.activeElement.blur();
+  if (m) { release(); intro(-1); setTimeout(() => menu && bDive.focus(), 100); } else document.activeElement.blur();
 };
 const go = () => {
   sound(); ui(false); bDive.textContent = 'Resume';
